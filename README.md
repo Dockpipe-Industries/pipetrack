@@ -33,6 +33,28 @@ The generator downloads and verifies the Linux x64 SDK. CI links the resulting
 objects and runs the C++ contract harness on each target OS and architecture.
 The standalone executable has no DockPipe runtime dependency.
 
+## Desktop integration roadmap
+
+Follow the [TestPipe embedding model](https://github.com/Dockpipe-Industries/testpipe#optional-dockpipe-integration).
+PipeTrack owns the PipeLang session, transport, device routing and PipeView
+surfaces built with PipeKit. DockPipe supplies the generic native host.
+
+- Open the complete workstation in a dedicated **PipeTrack** tab.
+- Add individual PipeTrack widgets to a DockPipe dashboard. Start with
+  transport, meters and device status.
+- Expand a dashboard to full screen for performance and return to the same
+  tab and session without restarting transport or reopening devices.
+
+Use a versioned display manifest with application and widget entries, matching
+the host's display ABI and widget contract. Keep any host-specific bridge in the
+optional package. The standalone app must run without DockPipe installed.
+A dashboard refresh or a second view must never start another audio engine,
+duplicate MIDI events or take ownership of a hardware connection.
+
+Acceptance requires testing all three views against one simulated session,
+including tab closure and full-screen transitions during playback. The workflow
+below only exercises the pitch contract. It does not register a desktop UI.
+
 ## DockPipe
 
 Install the locked coordinator into a fresh directory, then run the same stages.
