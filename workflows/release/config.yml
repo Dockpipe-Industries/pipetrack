@@ -5,4 +5,4 @@ steps:
   - id: stage
     kind: host
     cwd: repo
-    cmd: cmake --install bin/build --config Release --prefix bin/candidate
+    cmd: bash workflows/release/assets/scripts/stage.sh

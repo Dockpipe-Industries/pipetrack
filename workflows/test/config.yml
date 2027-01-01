@@ -2,7 +2,7 @@ name: test
 docker_preflight: false
 vault: none
 steps:
-  - id: contract
+  - id: contracts
     kind: host
     cwd: repo
-    cmd: ctest --test-dir bin/build -C Release --output-on-failure --no-tests=error
+    cmd: bash workflows/test/assets/scripts/run.sh

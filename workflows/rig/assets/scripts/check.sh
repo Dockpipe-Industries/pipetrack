@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 set -euo pipefail
-app="$PWD/$1"
+source tooling/host.sh
+app="$PWD/$1$suffix"
 fixtures="$PWD/tests/fixtures/rig"
 work=$(mktemp -d "$PWD/bin/rig.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT

@@ -2,7 +2,6 @@
 # Shared by the direct application build and the cross-target contract workflow.
 root=$PWD
 release=sdk-dev-e25c0648d9012563111c68e0df4329826d5862bb
-manifest_hash=b9fb9e1f36b1ed4f991fc5232aa090bd919f7ee39ef982ed26d89bbd269a8927
 
 fetch_sdk() {
     local target=$1
@@ -26,18 +25,58 @@ fetch_sdk() {
     if [[ ! -f "$archive" ]]; then
         local url="https://github.com/Dockpipe-Industries/pipelang/releases/download/$tag"
         curl -fsSL --retry 3 "$url/pipelang-sdk-$target.tar.gz" -o "$archive.part"
-        echo "$digest  $archive.part" | sha256sum -c -
+        echo "$digest  $archive.part" | check_digest
         mv "$archive.part" "$archive"
     fi
-    echo "$digest  $archive" | sha256sum -c -
+    echo "$digest  $archive" | check_digest
 }
 
-fetch_sdk linux-x64
+hash_file() {
+    if command -v sha256sum >/dev/null; then
+        sha256sum "$1"
+    else
+        shasum -a 256 "$1"
+    fi
+}
+
+check_digest() {
+    if command -v sha256sum >/dev/null; then
+        sha256sum -c -
+    else
+        shasum -a 256 -c -
+    fi
+}
+
+case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64) host=linux-x64 ;;
+    Linux-aarch64) host=linux-arm64 ;;
+    Darwin-arm64) host=macos-arm64 ;;
+    *) echo "Build on Linux x64/arm64 or Apple Silicon" >&2; exit 1 ;;
+esac
+fetch_sdk "$host"
 work=$(mktemp -d "$root/bin/native.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 tar -xzf "$archive" -C "$work"
 sdk="$work/sdk"
 model="$sdk/share/pipelang-model"
 native="$model/native-application"
+# The enclosing archive has been authenticated against the target pin.
+manifest_hash=$(hash_file "$model/sdk-manifest.json" | cut -d ' ' -f1)
 sdk_args=(--sdk-prefix "$sdk" --sdk-manifest "$model/sdk-manifest.json" --sdk-manifest-sha256 "$manifest_hash")
 "$sdk/bin/pipelang-sdk-tool" verify --prefix "$sdk" --manifest "$model/sdk-manifest.json" --sha256 "$manifest_hash"
+
+target=${1:-$host}
+target_model=$model
+if [[ $target != "$host" ]]; then
+    fetch_sdk "$target"
+    mkdir "$work/target"
+    tar -xzf "$archive" -C "$work/target" sdk/share/pipelang-model/native-application/libpipelang_native_app_runtime.a sdk/share/pipelang-model/licenses
+    target_model="$work/target/sdk/share/pipelang-model"
+fi
+runtime="$target_model/native-application/libpipelang_native_app_runtime.a"
+link="$work/link"
+
+manifest() {
+    "$sdk/bin/pipelang-sdk-tool" manifest --prefix "$link" --manifest "$link/link-sdk.json" --roots "$@"
+    hash_file "$link/link-sdk.json" | cut -d ' ' -f1 >"$link/link-sdk.sha256"
+}

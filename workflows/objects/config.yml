@@ -1,8 +1,0 @@
-name: objects
-docker_preflight: false
-vault: none
-steps:
-  - id: generate
-    kind: host
-    cwd: repo
-    cmd: bash workflows/objects/assets/scripts/compile.sh
