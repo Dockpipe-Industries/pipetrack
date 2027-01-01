@@ -10,6 +10,7 @@ fi
 source "$scripts/sdk.sh"
 suffix=
 object=pitch.o
+scalar_backend=(--llc /usr/bin/llc-18)
 case "$host/$target" in
     linux-x64/linux-x64|linux-arm64/linux-arm64)
         bash "$scripts/linux.sh" "$native/pipelang-objectc" "$runtime" "$link" /usr/bin/g++ "$sdk/bin/pipelang-sdk-tool"
@@ -24,16 +25,21 @@ case "$host/$target" in
         mkdir "$link"
         cp "$runtime" "$link/"
         manifest libpipelang_native_app_runtime.a
+        scalar_backend=(--llc "$(brew --prefix llvm@20)/bin/llc")
+        minimum=11.0
+        arch=arm64
+        if [[ $target == macos-x64 ]]; then
+            # Two members of the pinned Intel runtime set LC_BUILD_VERSION to 26.0.
+            minimum=26.0
+            arch=x86_64
+        fi
         backend=(--llvm-clang "$(xcrun --sdk macosx --find clang)")
         platform=(--linker "$(xcrun --sdk macosx --find ld)"
+                  --macos-deployment-target "$minimum"
                   --dsymutil "$(xcrun --sdk macosx --find dsymutil)"
                   --macos-sysroot "$(xcrun --sdk macosx --show-sdk-path)"
                   --macos-sdk-version "$(xcrun --sdk macosx --show-sdk-version)")
-        arch=arm64
-        if [[ $target == macos-x64 ]]; then
-            arch=x86_64
-        fi
-        pitch=(xcrun --sdk macosx clang++ -arch "$arch" -mmacosx-version-min=11.0)
+        pitch=(xcrun --sdk macosx clang++ -arch "$arch" -mmacosx-version-min="$minimum")
         ;;
     *) echo "Unsupported compiler and target pair $host/$target" >&2; exit 1 ;;
 esac
@@ -70,7 +76,7 @@ cp pipelang.json pipelang.lock.json "$contracts/"
 
 # Only this ABI probe intentionally links a PipeLang scalar object with a C++ caller.
 "$native/pipelang-objectc" --source "$root/src/Pitch.pipe" --entry PipeTrack.Pitch.Classify \
-    --target "$target" "${backend[@]}" --output "$work/$object"
+    --target "$target" "${scalar_backend[@]}" --output "$work/$object"
 "${pitch[@]}" -std=c++17 tests/PitchContract.cpp "$work/$object" -o "$out/pipetrack-pitch$suffix"
 cp -R "$target_model/licenses" "$out/licenses"
 echo "$target" >"$out/target"

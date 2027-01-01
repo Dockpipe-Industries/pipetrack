@@ -60,7 +60,8 @@ DockPipe coordinates development only. PipeLang links the application and
 both PipeLang test executables with the selected target runtime. The pitch
 contract uses a separate scalar object and C++ ABI caller. The Windows
 cross-build uses checksum-pinned LLVM-MinGW UCRT 20260616. macOS builds use
-the Apple Silicon host SDK and Xcode with the target's runtime. Linux builds
+the Apple Silicon host SDK and Xcode with the target's runtime. The Intel SDK requires macOS 26.0. Apple Silicon targets
+macOS 11.0. The scalar ABI probe uses Homebrew llvm@20 on macOS. Linux builds
 use LLVM 18 and the system static link inputs. The test workflow runs the
 app in a fresh directory with an empty PATH. Run `env -i PATH= ./pipetrack`
 there and expect 1 on stdout and exit status 0.

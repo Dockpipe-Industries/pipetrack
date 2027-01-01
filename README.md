@@ -60,7 +60,7 @@ below only exercises the pitch contract. It does not register a desktop UI.
 
 Run from the repository root on Ubuntu 24.04 x64 or ARM64, or on Apple Silicon.
 Install Bash, jq, curl and tar. Linux builds also need LLVM 18, binutils and g++.
-macOS builds use Xcode. The bootstrap verifies the locked coordinator before
+macOS builds use Xcode and Homebrew llvm@20 for the scalar ABI probe. The bootstrap verifies the locked coordinator before
 any workflow runs. Skip bootstrap if you already have that version installed.
 
 ```sh
