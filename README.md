@@ -23,22 +23,25 @@ across monophonic and polyphonic destinations with deterministic offline replay.
 
 ## Build and run
 
-On Ubuntu 24.04 x64 install CMake, LLVM 18 and a C++ compiler. From the checkout
-root, generate native objects with the locked PipeLang SDK and run the contract.
+On Ubuntu 24.04 x64 install LLVM 18, binutils, g++, curl and the locked DockPipe CLI.
+Set `DOCKPIPE_BIN` to its absolute path. Run from the checkout root.
 
 ```sh
-cmake -P tooling/objects.cmake
-cmake -S . -B bin/build -DCMAKE_BUILD_TYPE=Release
-cmake --build bin/build --config Release
-ctest --test-dir bin/build -C Release --output-on-failure
-cmake --install bin/build --config Release --prefix bin/candidate
-bin/candidate/bin/pipetrack
-bin/candidate/bin/pipetrack-pitch
+"$DOCKPIPE_BIN" --workflow-file workflows/native/config.yml
+bin/native/pipetrack
 ```
 
-The generator checks the pinned SDK archives for all six target runtimes. CI links the resulting
-objects and runs the C++ contract harness on each target OS and architecture.
-The standalone executable has no DockPipe runtime dependency.
+The workflow verifies the pinned SDK, stages the system link inputs, calls
+`pipelang build` offline.
+Cache the SDK archive before disconnecting. The executable runs independently.
+For the standalone build without the coordinator, run
+`bash workflows/native/assets/scripts/build.sh`.
+
+The [project manifest](pipelang.json) imports PipeLang.Json from the SDK.
+There are currently no external packages in the lock. For a locked package,
+use [PipeLang local development](https://github.com/Dockpipe-Industries/pipelang/blob/e25c0648d9012563111c68e0df4329826d5862bb/tooling/packages/README.md#develop-against-a-local-package)
+and invoke `bash workflows/native/assets/scripts/build.sh --local`. That build
+writes to `.pipelang/local/bin/pipetrack`. Keep host bindings and overrides untracked.
 
 ## Desktop integration roadmap
 
@@ -64,7 +67,7 @@ below only exercises the pitch contract. It does not register a desktop UI.
 
 ## DockPipe
 
-Install the locked coordinator into a fresh directory, then run the same stages.
+The six-target qualification path still uses CMake for coordinator bootstrap, host linking, ABI tests and candidate staging. Run the following from Ubuntu x64 to test the host candidate.
 
 ```sh
 cmake -DOUTPUT_DIRECTORY="$PWD/bin/dockpipe" -P tooling/bootstrap-dockpipe.cmake

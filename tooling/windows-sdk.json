@@ -1,9 +1,0 @@
-{
-  "tag": "sdk-dev-8fcbea2123c8e4a95fd9980051dfc0c9b06dc0f8",
-  "sha256": {
-    "linux-x64": "62824bed2622efb31ab2c26fb4dfbdd21e04bbf42619b597fea1811319e3f84c",
-    "windows-arm64": "762979c509bf6a3891a9c0dd91b78eaae2e4f00699650971f2c3b0679723d6f5",
-    "windows-x64": "915dd94a4c0cf70a052b37e2032f55e86978ce43bae536226e4d6985ca4be696"
-  },
-  "json_descriptor": "20871d06b6139dfdc730792afa2eade8e2372bf9cb5a42a7d1532a72009fa5c0"
-}

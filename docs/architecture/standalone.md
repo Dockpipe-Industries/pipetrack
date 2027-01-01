@@ -24,14 +24,12 @@ currently invokes only the pitch check.
 
 ## Evidence and dependencies
 
-The [SDK release](https://github.com/Dockpipe-Industries/pipelang/releases/tag/sdk-dev-d84947c3e500781827c352eceb6e58e07102c58c)
-is pinned for Linux and macOS in [sdk.json](../../tooling/sdk.json). Windows uses
-[the matching compiler and runtimes](../../tooling/windows-sdk.json) from
-[the package SDK](https://github.com/Dockpipe-Industries/pipelang/releases/tag/sdk-dev-8fcbea2123c8e4a95fd9980051dfc0c9b06dc0f8)
-for native file reads and atomic writes. That release omits Intel Mac. The Linux
-object workflow verifies each archive before extracting its runtime. The
-bundled source libraries at this revision are Documentation, Json, Native,
-Networking, Processes, Testing and Tls, each at 0.1.0. The independent
+The [SDK release](https://github.com/Dockpipe-Industries/pipelang/releases/tag/sdk-dev-e25c0648d9012563111c68e0df4329826d5862bb)
+supplies the compiler and five runtimes. The [archive pins](../../workflows/native/assets/scripts/sdk.sh)
+retain the [Intel Mac runtime](https://github.com/Dockpipe-Industries/pipelang/releases/tag/sdk-dev-d84947c3e500781827c352eceb6e58e07102c58c)
+because the newer release omits that archive. Require the native Intel Mac CI
+run before relying on this pairing. The direct Linux x64 build and the cross-target
+object workflow use the same managed JSON import. The independent
 [package catalog](https://github.com/Dockpipe-Industries/pipelang-packages/tree/51bae1c7e256b059268d17a113a1c03c78bcc8ea/packages)
 has a storage project. No published music or board package was identified
 there. The following gaps are acceptance tests for upstream work, not APIs

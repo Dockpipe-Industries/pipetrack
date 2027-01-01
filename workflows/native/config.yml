@@ -1,0 +1,8 @@
+name: native
+docker_preflight: false
+vault: none
+steps:
+  - id: application
+    kind: host
+    cwd: repo
+    cmd: bash workflows/native/assets/scripts/build.sh
