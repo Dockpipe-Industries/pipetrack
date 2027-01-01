@@ -25,7 +25,10 @@ currently invokes only the pitch check.
 ## Evidence and dependencies
 
 The [SDK release](https://github.com/Dockpipe-Industries/pipelang/releases/tag/sdk-dev-d84947c3e500781827c352eceb6e58e07102c58c)
-is pinned per architecture in [sdk.json](../../tooling/sdk.json). The Linux
+is pinned for Linux and macOS in [sdk.json](../../tooling/sdk.json). Windows uses
+[the matching compiler and runtimes](../../tooling/windows-sdk.json) from
+[the package SDK](https://github.com/Dockpipe-Industries/pipelang/releases/tag/sdk-dev-8fcbea2123c8e4a95fd9980051dfc0c9b06dc0f8)
+for native file reads and atomic writes. That release omits Intel Mac. The Linux
 object workflow verifies each archive before extracting its runtime. The
 bundled source libraries at this revision are Documentation, Json, Native,
 Networking, Processes, Testing and Tls, each at 0.1.0. The independent

@@ -4,7 +4,7 @@
     {
       "root": "@cache@/sdk/share/pipelang-model/libraries/json",
       "descriptor": "library.json",
-      "sha256": "a54eadd868e4e4ec185b077dd4558a12c37aa596707434a523b8d19cec8d4a66"
+      "sha256": "@json_digest@"
     }
   ]
 }
