@@ -5,6 +5,7 @@ import Song;
 import Validation;
 import Bindings;
 import Replay;
+import Simulator;
 
 public Class Store {
     public static Result<Project,string> Read(string path, CancellationToken token) {
@@ -53,6 +54,8 @@ public Class Store {
 
     public static Result<int,string> Run(string command, CancellationToken token) {
         var project = try Read("project.json", token);
+        if (command == "trace")
+            return Simulator.Run(project, token);
         if (command == "replay")
             return Replay.Run(project.Revisions.At(project.Cursor), token);
         if (command == "relink" || command == "resolve")

@@ -1,0 +1,8 @@
+name: rig
+docker_preflight: false
+vault: none
+steps:
+  - id: offline-ledger
+    kind: host
+    cwd: repo
+    cmd: bash workflows/rig/assets/scripts/check.sh bin/candidate/bin/pipetrack

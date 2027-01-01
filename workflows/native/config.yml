@@ -6,3 +6,7 @@ steps:
     kind: host
     cwd: repo
     cmd: bash workflows/native/assets/scripts/build.sh
+  - id: offline-ledger
+    kind: host
+    cwd: repo
+    cmd: bash workflows/rig/assets/scripts/check.sh bin/native/pipetrack

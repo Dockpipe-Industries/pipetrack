@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: Apache-2.0
+module RigModel;
+import PipeLang.Json;
+
+public Record Device {
+    public int Route;
+    public int Channel;
+    public int Voices;
+    public bool Cv;
+    public int Latency;
+    public int DriftPpm;
+    public int Loopback;
+    public int DropOn;
+    public int DropOff;
+}
+
+public Record Fault {
+    public int Route;
+    public int Tick;
+    public string Action;
+}
+
+public json(snake_case) Record Rig {
+    public List<Device> Devices;
+    public List<Fault> Faults;
+    public int Capacity;
+}
+
+public Record Event {
+    public string Kind;
+    public int Clip;
+    public int Track;
+    public int Route;
+    public int Channel;
+    public int Tick;
+    public int Duration;
+    public int Note;
+    public int Parameter;
+    public int Change;
+    public int Value;
+    public int Scheduled;
+    public int Observed;
+    public string Reason;
+    public int Voice;
+    public int Bend;
+    public int MilliHz;
+    public int ReadbackMv;
+    public int Gate;
+    public int ReturnFrame;
+    public int ReturnSample;
+}
+
+public json(snake_case) Record Ledger {
+    public int Project;
+    public int Revision;
+    public int SampleRate;
+    public bool Overflow;
+    public List<Event> Events;
+}

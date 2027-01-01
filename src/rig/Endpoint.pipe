@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: Apache-2.0
+module Endpoint;
+import RigModel;
+import RigTrace;
+import Signals;
+
+public Class Endpoint {
+    private Device device;
+    private Array<Event> owners = Array<Event>.Create(8, new Event {});
+    private bool removed = false;
+    private int bend = 0;
+    private int filtered = 0;
+    private int target = 0;
+    private int changed = 0;
+
+    public Endpoint(Device settings) {
+        device = settings;
+    }
+
+    private pure Event Pitch(Event row) {
+        var cents = row.Note * 100 + bend;
+        row.Bend = bend;
+        row.MilliHz = Signals.Frequency(cents);
+        if (device.Cv) {
+            if (cents < 3600 || cents > 9600) {
+                row.Reason = "cv-range";
+                return row;
+            }
+            row.ReadbackMv = Signals.Readback((cents - 3600) * 5 / 6);
+        }
+        return row;
+    }
+
+    private pure Event Loopback(Event row, int sample) {
+        row.ReturnFrame = row.Observed + device.Loopback;
+        row.ReturnSample = sample;
+        return row;
+    }
+
+    private Event Note(Event row) {
+        var onset = row.Kind == "on";
+        if ((onset && device.DropOn == row.Clip) || (!onset && device.DropOff == row.Clip)) {
+            row.Reason = "lost";
+            row.Observed = -1;
+            return row;
+        }
+
+        if (onset) {
+            row = Pitch(row);
+            if (row.Reason == "cv-range")
+                return row;
+        }
+        for (int slot = 0; slot < device.Voices; slot = slot + 1) {
+            var owner = owners.At(slot);
+            if (onset && owner.Clip == 0) {
+                row.Voice = slot + 1;
+                row.Gate = 1;
+                owners.Set(slot, row);
+                return Loopback(row, 32767);
+            }
+            if (!onset && owner.Clip == row.Clip) {
+                row.Voice = slot + 1;
+                row.Bend = owner.Bend;
+                row.MilliHz = owner.MilliHz;
+                row.ReadbackMv = owner.ReadbackMv;
+                owners.Set(slot, new Event {});
+                return Loopback(row, -32767);
+            }
+        }
+        if (onset)
+            row.Reason = "voice-limit";
+        else
+            row.Reason = "no-owner";
+        return row;
+    }
+
+    private void Control(Event row, Trace trace) {
+        if (row.Parameter == 74 && row.Value >= 0 && row.Value <= 127) {
+            filtered = Signals.Filter(filtered, target, row.Observed - changed);
+            changed = row.Observed;
+            target = row.Value * 3300 / 127;
+            row.ReadbackMv = Signals.Readback(filtered);
+            row.Reason = "pwm";
+            trace.Append(row);
+            return;
+        }
+        if (row.Parameter != 128 || row.Value < -1200 || row.Value > 1200) {
+            row.Reason = "unsupported-control";
+            trace.Append(row);
+            return;
+        }
+        bend = row.Value;
+        row.Bend = bend;
+        row.Reason = "pitch-bend";
+        trace.Append(row);
+        for (int slot = 0; slot < device.Voices; slot = slot + 1) {
+            var owner = owners.At(slot);
+            if (owner.Clip != 0) {
+                var update = owner;
+                update.Kind = "retune";
+                update.Scheduled = row.Scheduled;
+                update.Observed = row.Observed;
+                update.Tick = row.Tick;
+                update.Change = row.Change;
+                update.Reason = "pitch-bend";
+                update = Pitch(update);
+                update.ReturnFrame = 0;
+                update.ReturnSample = 0;
+                if (update.Reason != "cv-range")
+                    owners.Set(slot, update);
+                trace.Append(update);
+            }
+        }
+    }
+
+    public void Silence(int frame, int tick, string reason, Trace trace) {
+        for (int slot = 0; slot < device.Voices; slot = slot + 1) {
+            var owner = owners.At(slot);
+            if (owner.Clip != 0) {
+                owner.Kind = "off";
+                owner.Reason = reason;
+                owner.Tick = tick;
+                owner.Gate = 0;
+                owner.Scheduled = frame;
+                owner.Observed = Signals.Observed(device, frame);
+                trace.Append(Loopback(owner, -32767));
+                owners.Set(slot, new Event {});
+            }
+        }
+        bend = 0;
+        filtered = 0;
+        target = 0;
+        changed = 0;
+    }
+
+    public void Dispatch(Event row, Trace trace) {
+        row.Channel = device.Channel;
+        row.Observed = Signals.Observed(device, row.Scheduled);
+        row.Reason = "delivered";
+        if (row.Kind == "remove" || row.Kind == "reset") {
+            removed = row.Kind == "remove";
+            trace.Append(row);
+            Silence(row.Scheduled, row.Tick, row.Kind, trace);
+        } else if (removed) {
+            row.Reason = "offline";
+            row.Observed = -1;
+            trace.Append(row);
+        } else if (row.Kind == "control") {
+            Control(row, trace);
+        } else {
+            trace.Append(Note(row));
+        }
+    }
+}

@@ -1,0 +1,87 @@
+{
+  "version": 2,
+  "id": 42,
+  "cursor": 0,
+  "revisions": [
+    {
+      "tracks": [
+        {
+          "id": 1,
+          "profile": 1,
+          "route": 1,
+          "script": 0
+        },
+        {
+          "id": 2,
+          "profile": 2,
+          "route": 2,
+          "script": 0
+        }
+      ],
+      "clips": [
+        {
+          "id": 1,
+          "track_id": 2,
+          "tick": 0,
+          "duration": 320,
+          "note": 72,
+          "asset": 0
+        },
+        {
+          "id": 2,
+          "track_id": 2,
+          "tick": 320,
+          "duration": 320,
+          "note": 69,
+          "asset": 0
+        },
+        {
+          "id": 3,
+          "track_id": 2,
+          "tick": 640,
+          "duration": 320,
+          "note": 65,
+          "asset": 0
+        },
+        {
+          "id": 4,
+          "track_id": 2,
+          "tick": 960,
+          "duration": 320,
+          "note": 62,
+          "asset": 0
+        },
+        {
+          "id": 5,
+          "track_id": 2,
+          "tick": 1280,
+          "duration": 320,
+          "note": 60,
+          "asset": 0
+        },
+        {
+          "id": 6,
+          "track_id": 2,
+          "tick": 1600,
+          "duration": 320,
+          "note": 57,
+          "asset": 0
+        }
+      ],
+      "tempos": [
+        {
+          "tick": 0,
+          "micros_per_beat": 500000
+        }
+      ],
+      "meters": [
+        {
+          "tick": 0,
+          "beats": 4,
+          "unit": 4
+        }
+      ],
+      "automation_points": []
+    }
+  ]
+}

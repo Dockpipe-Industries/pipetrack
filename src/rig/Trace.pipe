@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: Apache-2.0
+module RigTrace;
+import RigModel;
+
+public Class Trace {
+    private List<Event> rows = List<Event>.Empty();
+    private int capacity;
+    private bool overflow = false;
+
+    public Trace(int limit) {
+        capacity = limit;
+    }
+
+    public void Append(Event row) {
+        if (rows.Count >= capacity) {
+            overflow = true;
+            return;
+        }
+        rows.Add(row);
+    }
+
+    public pure Ledger Snapshot(int id, int revision) {
+        return new Ledger { Project = id, Revision = revision, SampleRate = 48000,
+            Overflow = overflow, Events = rows };
+    }
+}

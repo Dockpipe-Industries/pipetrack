@@ -32,7 +32,7 @@ bin/native/pipetrack
 ```
 
 The workflow verifies the pinned SDK, stages the system link inputs, calls
-`pipelang build` offline.
+`pipelang build` offline and checks the original [rig fixtures](docs/architecture/rig.md).
 Cache the SDK archive before disconnecting. The executable runs independently.
 For the standalone build without the coordinator, run
 `bash workflows/native/assets/scripts/build.sh`.
@@ -72,7 +72,7 @@ The six-target qualification path still uses CMake for coordinator bootstrap, ho
 ```sh
 cmake -DOUTPUT_DIRECTORY="$PWD/bin/dockpipe" -P tooling/bootstrap-dockpipe.cmake
 export DOCKPIPE_BIN="$PWD/bin/dockpipe/dockpipe"
-for stage in objects build check test release; do
+for stage in objects build check test release rig; do
     "$DOCKPIPE_BIN" --workflow-file "workflows/$stage/config.yml" || exit 1
 done
 export PATH="$PWD/bin/candidate/bin:$PATH"

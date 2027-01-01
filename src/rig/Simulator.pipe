@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: Apache-2.0
+module Simulator;
+import PipeLang.Json;
+import Song;
+import Timebase;
+import Timeline;
+import RigModel;
+import RigTrace;
+import Endpoint;
+
+public Class Simulator {
+    private static bool Valid(Rig rig, Arrangement song) {
+        if (rig.Capacity < 1 || rig.Capacity > 128 || rig.Devices.Count > 8 || rig.Faults.Count > 64)
+            return false;
+        var routes = HashSet<int>.Empty();
+        foreach (var device in rig.Devices) {
+            if (device.Route <= 0 || routes.Contains(device.Route) || device.Channel < 1 || device.Channel > 16)
+                return false;
+            if (device.Voices < 1 || device.Voices > 8 || device.Latency < 0 || device.Latency > 48000)
+                return false;
+            if (device.DriftPpm < -10000 || device.DriftPpm > 10000 || device.Loopback < 0 || device.Loopback > 48000)
+                return false;
+            if (device.DropOn < 0 || device.DropOff < 0)
+                return false;
+            routes.Add(device.Route);
+        }
+        var last = 0;
+        foreach (var fault in rig.Faults) {
+            if (!routes.Contains(fault.Route) || fault.Tick < last || fault.Tick > 100000000)
+                return false;
+            if (fault.Action != "reset" && fault.Action != "remove")
+                return false;
+            last = fault.Tick;
+        }
+        last = 0;
+        foreach (var point in song.AutomationPoints) {
+            if (point.Tick < last)
+                return false;
+            last = point.Tick;
+        }
+        return true;
+    }
+
+    public static Result<int,string> Run(Project project, CancellationToken token) {
+        var input = try File.ReadBytes("rig.json", 65536, token);
+        var rig = try RigJsonCodec.DecodeOwned(input, new JsonReadLimits { inputBytes = 65536 }, true, token);
+        var song = project.Revisions.At(project.Cursor);
+        var timeline = new Timeline();
+        if (!Valid(rig, song) || !timeline.Prepare(song, 48000))
+            return Result<int,string>.Failure("Invalid rig or event order");
+
+        var trace = new Trace(rig.Capacity);
+        var ports = Dictionary<int,Endpoint>.Empty();
+        foreach (var device in rig.Devices)
+            ports.Add(device.Route, new Endpoint(device));
+        var routes = Dictionary<int,int>.Empty();
+        foreach (var track in song.Tracks)
+            routes.Add(track.Id, track.Route);
+
+        var edgeIndex = 0;
+        var controlIndex = 0;
+        var faultIndex = 0;
+        var frame = 0;
+        var tick = 0;
+        // Merge by project tick. At ties apply faults, releases, automation, then attacks.
+        while (edgeIndex < timeline.Count() || controlIndex < song.AutomationPoints.Count || faultIndex < rig.Faults.Count) {
+            if (token.IsCancellationRequested)
+                return Result<int,string>.Cancelled();
+            var row = new Event { Tick = 100000001 };
+            if (edgeIndex < timeline.Count()) {
+                var edge = timeline.At(edgeIndex);
+                var clip = song.Clips.At(edge.Slot);
+                row = new Event { Kind = "on", Tick = clip.Tick, Clip = clip.Id,
+                    Note = clip.Note, Duration = clip.Duration, Track = clip.TrackId };
+                if (!edge.On) {
+                    row.Tick = clip.Tick + clip.Duration;
+                    row.Kind = "off";
+                }
+            }
+            if (controlIndex < song.AutomationPoints.Count) {
+                var point = song.AutomationPoints.At(controlIndex);
+                if (point.Tick < row.Tick || (point.Tick == row.Tick && row.Kind == "on"))
+                    row = new Event { Kind = "control", Tick = point.Tick, Track = point.TrackId,
+                        Parameter = point.Parameter, Value = point.Value, Change = controlIndex + 1 };
+            }
+            if (faultIndex < rig.Faults.Count) {
+                var fault = rig.Faults.At(faultIndex);
+                if (fault.Tick <= row.Tick)
+                    row = new Event { Kind = fault.Action, Tick = fault.Tick, Route = fault.Route };
+            }
+
+            if (row.Track == 0) {
+                faultIndex = faultIndex + 1;
+            } else {
+                row.Route = routes.At(row.Track);
+                if (row.Kind == "control")
+                    controlIndex = controlIndex + 1;
+                else
+                    edgeIndex = edgeIndex + 1;
+            }
+            tick = row.Tick;
+            frame = Timebase.Sample(song.Tempos, tick, 48000);
+            row.Scheduled = frame;
+            if (ports.ContainsKey(row.Route)) {
+                var port = ports.At(row.Route);
+                port.Dispatch(row, trace);
+            } else {
+                row.Reason = "unmapped";
+                row.Observed = -1;
+                trace.Append(row);
+            }
+        }
+
+        foreach (var device in rig.Devices) {
+            var port = ports.At(device.Route);
+            port.Silence(frame, tick, "panic", trace);
+        }
+        var ledger = trace.Snapshot(project.Id, project.Cursor);
+        var bytes = try LedgerJsonCodec.EncodeOwned(ledger, 262144, false, token);
+        try File.WriteBytesAtomic("ledger.json", bytes, 262144, token);
+        if (ledger.Overflow)
+            return Result<int,string>.Failure("Trace overflow");
+        return Result<int,string>.Success(ledger.Events.Count);
+    }
+}

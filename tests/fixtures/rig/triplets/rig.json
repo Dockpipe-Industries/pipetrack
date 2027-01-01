@@ -1,0 +1,28 @@
+{
+  "devices": [
+    {
+      "route": 1,
+      "channel": 1,
+      "voices": 4,
+      "cv": false,
+      "latency": 4,
+      "drift_ppm": 100,
+      "loopback": 48,
+      "drop_on": 0,
+      "drop_off": 0
+    },
+    {
+      "route": 2,
+      "channel": 2,
+      "voices": 1,
+      "cv": true,
+      "latency": 8,
+      "drift_ppm": -100,
+      "loopback": 48,
+      "drop_on": 0,
+      "drop_off": 0
+    }
+  ],
+  "faults": [],
+  "capacity": 64
+}

@@ -10,7 +10,7 @@ set -eu
 cmake -DOUTPUT_DIRECTORY="$PWD/bin/coordinator" -P tooling/bootstrap-dockpipe.cmake
 export DOCKPIPE_BIN="$PWD/bin/coordinator/dockpipe"
 "$DOCKPIPE_BIN" --version
-for stage in native objects build check test release; do
+for stage in native objects build check test release rig; do
     "$DOCKPIPE_BIN" --workflow-file "workflows/$stage/config.yml"
 done
 export PATH="$PWD/bin/candidate/bin:$PATH"

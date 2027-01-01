@@ -75,6 +75,10 @@ jobs:
             & $env:DOCKPIPE_BIN --workflow-file "workflows/$stage/config.yml"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+      - name: Verify offline event ledgers
+        shell: bash
+        run: |
+          "$DOCKPIPE_BIN" --workflow-file workflows/rig/config.yml
       - name: Verify the optional package
         if: runner.os == 'Linux'
         run: |
