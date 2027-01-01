@@ -6,3 +6,7 @@ steps:
     kind: host
     cwd: repo
     cmd: cmake -P workflows/check/assets/scripts/verify.cmake
+  - id: guides
+    kind: host
+    cwd: repo
+    cmd: cmake -P workflows/check/assets/scripts/guides.cmake

@@ -71,6 +71,8 @@ export PATH="$PWD/bin/candidate/bin:$PATH"
 
 ## Contributing
 
+Start with [AGENTS.md](AGENTS.md) and the [task index](docs/agents/index.yaml).
+
 Target dev. Promotion proceeds through staging to master. Use pull requests
 and resolve review threads before merging. The dev queue validates the combined
 candidate. Keep application behavior in PipeLang and use PipeView and PipeKit
