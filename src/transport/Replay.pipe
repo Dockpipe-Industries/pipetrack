@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: Apache-2.0
+module Replay;
+import Song;
+import Timeline;
+import Transport;
+
+public Class Replay {
+    public static Result<int,string> Run(Arrangement song, CancellationToken token) {
+        var timeline = new Timeline();
+        if (!timeline.Prepare(song, 48000))
+            return Result<int,string>.Failure("Invalid timeline");
+        if (timeline.Count() == 0)
+            return Result<int,string>.Success(0);
+
+        var player = new Transport(timeline);
+        var last = timeline.At(timeline.Count() - 1).Frame;
+        if (last >= 4096 * 4096)
+            return Result<int,string>.Failure("Offline replay exceeds block budget");
+        player.Play();
+        while (player.Position() <= last) {
+            if (token.IsCancellationRequested) {
+                player.Stop();
+                return Result<int,string>.Cancelled();
+            }
+            if (player.Advance(4096, player.Generation()) != Step.Ok)
+                return Result<int,string>.Failure("Offline block overflow");
+        }
+        player.Stop();
+        if (player.Forced() != 0 || player.Released() != song.Clips.Count)
+            return Result<int,string>.Failure("Unbalanced offline replay");
+        return Result<int,string>.Success(player.Released());
+    }
+}

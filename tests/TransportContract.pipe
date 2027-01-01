@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: Apache-2.0
+module TransportContract;
+import Song;
+import Timeline;
+import Transport;
+import Timebase;
+
+public Class Contract {
+    private static Arrangement Fixture() {
+        var tempos = List<Tempo>.Empty();
+        tempos.Add(new Tempo { Tick = 0, MicrosPerBeat = 500000 });
+        tempos.Add(new Tempo { Tick = 960, MicrosPerBeat = 400000 });
+        var clips = List<Clip>.Empty();
+        clips.Add(new Clip { Id = 3, Tick = 960, Duration = 960, Note = 60 });
+        clips.Add(new Clip { Id = 2, Tick = 0, Duration = 1440, Note = 60 });
+        clips.Add(new Clip { Id = 1, Tick = 0, Duration = 960, Note = 60 });
+        return new Arrangement { Tempos = tempos, Clips = clips };
+    }
+
+    public static Result<int,string> Run(Array<string> args) {
+        var song = Fixture();
+        if (args.Count == 1 && args.At(0) == "--burst")
+            return Burst(song);
+        if (args.Count == 1 && args.At(0) == "--load")
+            return Load(song);
+        var tempos = song.Tempos;
+        if (Timebase.Sample(tempos, 320, 44100) != 7350 || Timebase.Sample(tempos, 1920, 48000) != 43200)
+            return Result<int,string>.Failure("Tempo or triplet conversion failed");
+        if (Timebase.Tick(tempos, 23999, 48000) != 959 || Timebase.Tick(tempos, 24000, 48000) != 960)
+            return Result<int,string>.Failure("Incorrect inverse at tempo change");
+        if (Timebase.Sample(tempos, 96000960, 44100) != 1764022050 || Timebase.Micros(43200, 48000) != 900000)
+            return Result<int,string>.Failure("Long timeline drift");
+
+        var timeline = new Timeline();
+        if (!timeline.Prepare(song, 48000) || timeline.Count() != 6)
+            return Result<int,string>.Failure("Missing timeline edges");
+        if (timeline.At(0).ClipId != 1 || timeline.At(2).On || !timeline.At(3).On)
+            return Result<int,string>.Failure("Same-frame order changed");
+        var player = new Transport(timeline);
+        if (!player.Restart(128) || player.Advance(128, player.Generation()) != Step.Ok || player.Held() != 0)
+            return Result<int,string>.Failure("Count-in opened a gate");
+        var ticket = player.Generation();
+        if (player.Advance(1, ticket) != Step.Ok || player.Held() != 2)
+            return Result<int,string>.Failure("Lost simultaneous unisons");
+        player.Pause();
+        if (player.Held() != 0 || player.Forced() != 2 || player.Advance(1, ticket) != Step.Stale)
+            return Result<int,string>.Failure("Pause retained pending work");
+        player.Play();
+        ticket = player.Generation();
+        if (!player.Seek(23999) || player.Advance(2, ticket) != Step.Stale || player.Position() != 23999)
+            return Result<int,string>.Failure("Seek accepted a stale ticket");
+        if (player.Advance(2, player.Generation()) != Step.Ok || player.Held() != 1)
+            return Result<int,string>.Failure("Seek released an unrelated note");
+        if (!player.Loop(24000, 25000) || !player.Restart(500))
+            return Result<int,string>.Failure("Could not set loop");
+        ticket = player.Generation();
+        if (player.Advance(1500, ticket) != Step.Ok || player.Held() != 0 || player.Position() != 24000)
+            return Result<int,string>.Failure("Loop did not silence crossing note");
+        if (Timebase.Deadline(1000000, player.ElapsedFrames(), 48000) != 1033979)
+            return Result<int,string>.Failure("A seek or loop moved the monotonic deadline");
+        if (player.Advance(1, ticket) != Step.Stale || player.Started() != player.Forced() + player.Released())
+            return Result<int,string>.Failure("Loop leaked output");
+
+        return Result<int,string>.Success(player.Forced());
+    }
+
+    private static Result<int,string> Load(Arrangement song) {
+        var timeline = new Timeline();
+        if (!timeline.Prepare(song, 48000))
+            return Result<int,string>.Failure("Could not prepare load test");
+        var load = new Transport(timeline);
+        for (int pass = 0; pass < 8; pass = pass + 1) {
+            load.Stop();
+            load.Play();
+            var frames = 127;
+            while (load.Position() <= 43200) {
+                if (load.Advance(frames, load.Generation()) != Step.Ok)
+                    return Result<int,string>.Failure("Load replay failed");
+                if (frames == 127)
+                    frames = 1024;
+                else
+                    frames = 127;
+            }
+        }
+        if (load.Held() != 0 || load.Released() != 24 || load.Forced() != 0)
+            return Result<int,string>.Failure("Buffer size changed note lifetime");
+
+        return Result<int,string>.Success(load.Released());
+    }
+
+    private static Result<int,string> Burst(Arrangement song) {
+        var burst = List<Clip>.Empty();
+        for (int id = 1; id <= 65; id = id + 1)
+            burst.Add(new Clip { Id = id, Tick = 0, Duration = 960, Note = 60 });
+        song.Clips = burst;
+        var crowded = new Timeline();
+        if (!crowded.Prepare(song, 48000))
+            return Result<int,string>.Failure("Burst preparation failed");
+        var overloaded = new Transport(crowded);
+        overloaded.Play();
+        if (overloaded.Advance(64, overloaded.Generation()) != Step.Overflow || overloaded.Held() != 0 || overloaded.Forced() != 64)
+            return Result<int,string>.Failure("Overflow did not panic");
+        return Result<int,string>.Success(overloaded.Forced());
+    }
+}

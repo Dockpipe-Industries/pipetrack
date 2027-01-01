@@ -4,6 +4,7 @@ import PipeLang.Json;
 import Song;
 import Validation;
 import Bindings;
+import Replay;
 
 public Class Store {
     public static Result<Project,string> Read(string path, CancellationToken token) {
@@ -52,6 +53,8 @@ public Class Store {
 
     public static Result<int,string> Run(string command, CancellationToken token) {
         var project = try Read("project.json", token);
+        if (command == "replay")
+            return Replay.Run(project.Revisions.At(project.Cursor), token);
         if (command == "relink" || command == "resolve")
             return Bindings.Resolve(project, command == "relink", token);
         if (command == "open")
