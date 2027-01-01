@@ -35,7 +35,7 @@ function(link_pipelang name object_name)
     if(WIN32)
         set(executable "${CMAKE_BINARY_DIR}/${name}.exe")
         add_custom_command(OUTPUT "${executable}"
-            COMMAND "${linker}" -static "${input}" "${runtime}" -lshell32 -lws2_32 -ladvapi32 -lbcrypt -o "${executable}"
+            COMMAND "${linker}" -static "${input}" "${runtime}" -lshell32 -lws2_32 -ladvapi32 -lntdll -lbcrypt -o "${executable}"
             DEPENDS "${input}" "${runtime}" VERBATIM)
         add_custom_target(${name} ALL DEPENDS "${executable}")
     else()
