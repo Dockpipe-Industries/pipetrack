@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 set -euo pipefail
 source tooling/host.sh
-root=$PWD
+root=$(pwd -P)
 sleep_bin=$(command -v sleep)
 work=$(mktemp -d "$root/bin/tests.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
-tar -xzf "$root/bin/$target.tar.gz" -C "$work"
+tar -xzf "bin/$target.tar.gz" -C "$work"
 [[ $(<"$work/target") == "$target" ]]
 cd "$work"
 app="$work/pipetrack$suffix"

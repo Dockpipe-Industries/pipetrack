@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 set -euo pipefail
 source tooling/host.sh
-app="$PWD/$1$suffix"
-fixtures="$PWD/tests/fixtures/rig"
-work=$(mktemp -d "$PWD/bin/rig.XXXXXXXX")
+root=$(pwd -P)
+app="$root/$1$suffix"
+fixtures="$root/tests/fixtures/rig"
+work=$(mktemp -d "$root/bin/rig.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 for name in unison triplets whistle faults overflow; do
     fixture="$fixtures/$name"

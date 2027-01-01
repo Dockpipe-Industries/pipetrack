@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 set -euo pipefail
 source tooling/host.sh
-work=$(mktemp -d "$PWD/bin/release.XXXXXXXX")
+work=$(mktemp -d "bin/release.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 tar -xzf "bin/$target.tar.gz" -C "$work"
 [[ $(<"$work/target") == "$target" ]]
