@@ -6,10 +6,15 @@ import Validation;
 import Bindings;
 import Replay;
 import Simulator;
+import ClipEditor;
 
 public Class Store {
     public static Result<Project,string> Read(string path, CancellationToken token) {
         var bytes = try File.ReadBytes(path, 262144, token);
+        return Decode(bytes, token);
+    }
+
+    private static Result<Project,string> Decode(ByteBuffer bytes, CancellationToken token) {
         var limits = new JsonReadLimits { inputBytes = 262144, depth = 16, nodes = 131072 };
         var project = try ProjectJsonCodec.DecodeOwned(bytes, limits, true, token);
         if (project.Version != 1 && project.Version != 2)
@@ -40,6 +45,10 @@ public Class Store {
         if (!Validation.Valid(song))
             return Result<Project,string>.Failure("Invalid edit");
 
+        return Result<Project,string>.Success(Append(project, song));
+    }
+
+    private static Project Append(Project project, Arrangement song) {
         var history = List<Arrangement>.Empty();
         var first = 0;
         if (project.Cursor == 15)
@@ -49,10 +58,39 @@ public Class Store {
         history.Add(song);
         project.Revisions = history;
         project.Cursor = history.Count - 1;
-        return Result<Project,string>.Success(project);
+        return project;
+    }
+
+    private static Result<void,string> CheckBaseline(ByteBuffer baseline, CancellationToken token) {
+        var current = try File.ReadBytes("project.json", 262144, token);
+        if (current.DecodeUtf8() != baseline.DecodeUtf8())
+            return Result<void,string>.Failure("Project changed externally. Reload before applying edits.");
+        return Result<void,string>.Success();
+    }
+
+    private static Result<int,string> ApplyClips(CancellationToken token) {
+        var baseline = try File.ReadBytes("base.json", 262144, token);
+        var project = try Decode(baseline, token);
+        var input = try File.ReadBytes("changes.json", 32768, token);
+        var batch = try EditBatchJsonCodec.DecodeOwned(input, new JsonReadLimits { inputBytes = 32768 }, true, token);
+        var active = project.Revisions.At(project.Cursor);
+        var edited = try ClipEditor.Apply(active, batch);
+        var before = try ArrangementJsonCodec.EncodeOwned(active, 262144, false, token);
+        var after = try ArrangementJsonCodec.EncodeOwned(edited, 262144, false, token);
+        try CheckBaseline(baseline, token);
+        if (before.DecodeUtf8() == after.DecodeUtf8())
+            return Result<int,string>.Success(project.Cursor);
+
+        project = Append(project, edited);
+        var output = try ProjectJsonCodec.EncodeOwned(project, 262144, false, token);
+        try CheckBaseline(baseline, token);
+        try File.WriteBytesAtomic("project.json", output, 262144, token);
+        return Result<int,string>.Success(project.Cursor);
     }
 
     public static Result<int,string> Run(string command, CancellationToken token) {
+        if (command == "apply-clips")
+            return ApplyClips(token);
         var project = try Read("project.json", token);
         if (command == "trace")
             return Simulator.Run(project, token);

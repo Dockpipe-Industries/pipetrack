@@ -20,7 +20,7 @@ while IFS= read -r line; do
     IFS= read -r line
     [[ $line =~ $story_pattern ]]
     for story in ${BASH_REMATCH[1]//,/}; do
-        [[ $story =~ ^PT-0(0[1-9]|1[0-9]|2[0-7])$ && $stories != *" $story "* ]]
+        [[ $story =~ ^PT-0(0[1-9]|1[0-9]|2[0-9]|3[0-4])$ && $stories != *" $story "* ]]
         stories+="$story "
         count=$((count + 1))
     done
@@ -31,5 +31,5 @@ while IFS= read -r line; do
         git ls-files --error-unmatch -- "$file" >/dev/null
     done
 done
-[[ $count == 27 ]]
+[[ $count == 34 ]]
 echo "Verified agent routes for $count stories"

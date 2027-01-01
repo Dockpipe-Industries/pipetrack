@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "changes": [
+    {"action": "split", "clip_id": 1, "value": 7680, "new_id": 2},
+    {"action": "pitch", "clip_id": 2, "value": 79, "new_id": 0},
+    {"action": "length", "clip_id": 2, "value": 3840, "new_id": 0},
+    {"action": "duplicate", "clip_id": 2, "value": 11520, "new_id": 3},
+    {"action": "move", "clip_id": 3, "value": 12000, "new_id": 0}
+  ]
+}

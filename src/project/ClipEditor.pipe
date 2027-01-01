@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: Apache-2.0
+module ClipEditor;
+import PipeLang.Json;
+import Song;
+import Validation;
+
+public Record ClipChange {
+    public string Action;
+    public int ClipId;
+    public int Value;
+    public int NewId;
+}
+
+public json(snake_case) Record EditBatch {
+    public int Version;
+    public List<ClipChange> Changes;
+}
+
+// Each batch creates one undo step. Rebuild only the clip list and retain
+// source order for simultaneous attacks, including equal pitches.
+public Class ClipEditor {
+    public static Result<Arrangement,string> Apply(Arrangement song, EditBatch batch) {
+        if (batch.Version != 1 || batch.Changes.Count < 1 || batch.Changes.Count > 64)
+            return Result<Arrangement,string>.Failure("Invalid edit batch");
+
+        foreach (var change in batch.Changes)
+            song = try Change(song, change);
+        return Result<Arrangement,string>.Success(song);
+    }
+
+    private static Result<Arrangement,string> Change(Arrangement song, ClipChange change) {
+        var creates = change.Action == "split" || change.Action == "duplicate";
+        if ((creates && change.NewId <= 0) || (!creates && change.NewId != 0))
+            return Result<Arrangement,string>.Failure("Invalid new clip identity");
+
+        var clips = List<Clip>.Empty();
+        var found = false;
+        foreach (var original in song.Clips) {
+            if (original.Id != change.ClipId) {
+                clips.Add(original);
+                continue;
+            }
+
+            found = true;
+            if (original.Asset != 0)
+                return Result<Arrangement,string>.Failure("Expected a MIDI note clip");
+
+            var note = new Clip {
+                Id = original.Id,
+                TrackId = original.TrackId,
+                Tick = original.Tick,
+                Duration = original.Duration,
+                Note = original.Note,
+                Asset = 0
+            };
+            if (change.Action == "move") {
+                note.Tick = change.Value;
+            } else if (change.Action == "length") {
+                note.Duration = change.Value;
+            } else if (change.Action == "pitch") {
+                note.Note = change.Value;
+            } else if (change.Action == "duplicate") {
+                clips.Add(original);
+                note.Id = change.NewId;
+                note.Tick = change.Value;
+            } else if (change.Action == "split") {
+                var end = original.Tick + original.Duration;
+                if (change.Value <= original.Tick || change.Value >= end)
+                    return Result<Arrangement,string>.Failure("Split must be inside the clip");
+                note.Duration = change.Value - original.Tick;
+                clips.Add(note);
+                note = new Clip {
+                    Id = change.NewId,
+                    TrackId = original.TrackId,
+                    Tick = change.Value,
+                    Duration = end - change.Value,
+                    Note = original.Note,
+                    Asset = 0
+                };
+            } else {
+                return Result<Arrangement,string>.Failure("Unknown clip action");
+            }
+            clips.Add(note);
+        }
+
+        if (!found)
+            return Result<Arrangement,string>.Failure("Unknown clip identity");
+        var result = new Arrangement {
+            Tracks = song.Tracks,
+            Clips = clips,
+            Tempos = song.Tempos,
+            Meters = song.Meters,
+            AutomationPoints = song.AutomationPoints
+        };
+        if (!Validation.Valid(result))
+            return Result<Arrangement,string>.Failure("Invalid clip edit");
+        return Result<Arrangement,string>.Success(result);
+    }
+}

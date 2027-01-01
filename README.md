@@ -17,7 +17,9 @@ PipeLang classifier across every MIDI note and two invalid inputs. The reference
 profile maps MIDI 36 to 0 V and 96 to 5 V at 1 V/octave. This is a software
 fixture. It does not calibrate, drive or flash hardware.
 
-The editor, audio engine, MIDI routing and device integration are planned.
+Use the [offline clip editor](docs/architecture/editor.md) to edit notes by stable ID and compare playback with hand-edited files.
+
+The graphical editor, audio engine, MIDI routing and device integration are planned.
 The first routing milestone is preserving simultaneous notes and note-offs
 across monophonic and polyphonic destinations with deterministic offline replay.
 
