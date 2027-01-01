@@ -92,11 +92,11 @@ jobs:
           retention-days: 7
   required:
     needs: [objects, native]
-    if: always()
+    if: ${{ !cancelled() }}
     strategy:
       matrix:
         context: [test, test-windows]
-    name: ${{ matrix.context }}
+    name: ${{ github.event_name == 'push' && !github.ref_protected && format('Branch push ({0})', matrix.context) || matrix.context }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
