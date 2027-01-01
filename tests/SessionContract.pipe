@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: Apache-2.0
+module SessionContract;
+import Session;
+
+public Class Contract {
+    public static Result<int,string> Run(Array<string> args) {
+        var session = new Session();
+        if (!session.IsIdle() || session.Play(60) != Outcome.Failure)
+            return Result<int,string>.Failure("A closed session accepted a note");
+        if (session.Open(true) != Outcome.Unsupported || !session.IsIdle())
+            return Result<int,string>.Failure("Live request changed the session");
+        if (session.Open(false) != Outcome.Success || session.Open(false) != Outcome.Failure)
+            return Result<int,string>.Failure("Expected exactly one open");
+        if (session.Play(-1) != Outcome.Failure || session.Play(128) != Outcome.Failure)
+            return Result<int,string>.Failure("Accepted an invalid MIDI note");
+        if (session.Play(0) != Outcome.Success || session.Play(127) != Outcome.Failure)
+            return Result<int,string>.Failure("Overwrote a held note");
+        if (session.Release(127) != Outcome.Failure || session.CompletedNotes() != 0)
+            return Result<int,string>.Failure("Counted an unmatched release");
+        if (session.Release(0) != Outcome.Success || session.CompletedNotes() != 1)
+            return Result<int,string>.Failure("Lost the original note");
+        if (session.Play(127) != Outcome.Success)
+            return Result<int,string>.Failure("Rejected the highest note");
+
+        session.Close();
+        session.Close();
+        if (!session.IsIdle() || session.Release(127) != Outcome.Failure)
+            return Result<int,string>.Failure("Close left a pending note");
+        if (session.Open(false) != Outcome.Success || session.CompletedNotes() != 0)
+            return Result<int,string>.Failure("Reopen retained stale state");
+        if (session.Play(60) != Outcome.Success || session.Release(60) != Outcome.Success)
+            return Result<int,string>.Failure("Reopened session could not play");
+
+        session.Close();
+        return Result<int,string>.Success(session.CompletedNotes());
+    }
+}

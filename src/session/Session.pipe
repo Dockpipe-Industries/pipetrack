@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: Apache-2.0
+module Session;
+import OfflineVoice;
+
+public Enum Outcome { Success, Cancelled, Unsupported, Failure }
+
+public Class Session {
+    private Voice voice = new Voice();
+    private bool open = false;
+    private int completedNotes = 0;
+
+    public Outcome Open(bool live) {
+        if (open)
+            return Outcome.Failure;
+        if (live)
+            return Outcome.Unsupported;
+
+        open = true;
+        completedNotes = 0;
+        return Outcome.Success;
+    }
+
+    public Outcome Play(int note) {
+        if (!open || !voice.NoteOn(note))
+            return Outcome.Failure;
+        return Outcome.Success;
+    }
+
+    public Outcome Release(int note) {
+        if (!open || !voice.NoteOff(note))
+            return Outcome.Failure;
+        completedNotes = completedNotes + 1;
+        return Outcome.Success;
+    }
+
+    public void Close() {
+        voice.Silence();
+        open = false;
+    }
+
+    public pure int CompletedNotes() {
+        return completedNotes;
+    }
+
+    public pure bool IsIdle() {
+        return !open && voice.IsSilent();
+    }
+}

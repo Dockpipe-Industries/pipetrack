@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: Apache-2.0
+module Headless;
+import Session;
+
+public Class Application {
+    public static Result<int,string> Run(Array<string> args) {
+        var mode = "--offline";
+        if (args.Count == 1)
+            mode = args.At(0);
+        if (args.Count > 1 || (mode != "--offline" && mode != "--live" && mode != "--cancel-after-onset"))
+            return Result<int,string>.Failure("Expected --offline, --live or --cancel-after-onset");
+
+        var session = new Session();
+        var result = session.Open(mode == "--live");
+        if (result == Outcome.Unsupported)
+            return Result<int,string>.Failure("Live output is unsupported");
+        if (result != Outcome.Success)
+            return Result<int,string>.Failure("Could not open session");
+
+        result = session.Play(60);
+        if (result == Outcome.Success) {
+            if (mode == "--cancel-after-onset")
+                result = Outcome.Cancelled;
+            else
+                result = session.Release(60);
+        }
+
+        session.Close();
+        if (!session.IsIdle())
+            return Result<int,string>.Failure("Session did not return to idle");
+        if (result == Outcome.Cancelled)
+            return Result<int,string>.Cancelled();
+        if (result != Outcome.Success)
+            return Result<int,string>.Failure("Offline note failed");
+
+        return Result<int,string>.Success(session.CompletedNotes());
+    }
+}
