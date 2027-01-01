@@ -23,7 +23,7 @@ For Windows use `build-windows-x64` or `build-windows-arm64` on Linux x64 with x
 For Intel Mac use `build-macos-x64` on Apple Silicon. Transfer the resulting
 `bin/<target>.tar.gz` to the same path on the target checkout. Bootstrap the
 coordinator there and run check, test, release and rig as above. Windows uses
-Git Bash, jq and the built-in Windows tar. The release workflow stages `bin/candidate` and produces
+Git Bash, PowerShell 7, jq and the built-in Windows tar. The release workflow stages `bin/candidate` and produces
 `bin/pipetrack.tar.gz`. Only the app and pitch probe ship as executables.
 
 For guide-only changes run the check stage directly. Keep the index in its

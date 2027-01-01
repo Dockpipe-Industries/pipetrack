@@ -75,6 +75,10 @@ jobs:
         run: |
           bash tooling/bootstrap-dockpipe.sh "$PWD/bin/coordinator"
           source tooling/host.sh
+          case "${{ matrix.runner }}" in
+            windows-11-arm) test "$target" = windows-arm64 ;;
+            windows-2022) test "$target" = windows-x64 ;;
+          esac
           echo "NATIVE_TARGET=$target" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

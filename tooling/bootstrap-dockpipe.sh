@@ -27,18 +27,13 @@ jq -e --arg version "$version" '
         ([.[].executable_sha256] | unique | length == $count))
 ' "$lock" >/dev/null
 
-case "$(uname -s)" in
-    Darwin) os=darwin ;;
-    Linux) os=linux ;;
-    MINGW*|MSYS*) os=windows ;;
-    *) exit 1 ;;
-esac
-case "${PROCESSOR_ARCHITEW6432:-${PROCESSOR_ARCHITECTURE:-$(uname -m)}}" in
-    AMD64|amd64|x86_64) cpu=amd64 ;;
-    ARM64|arm64|aarch64) cpu=arm64 ;;
-    riscv64) cpu=riscv64 ;;
-    *) exit 1 ;;
-esac
+source tooling/host.sh
+if [[ $os == macos ]]; then
+    os=darwin
+fi
+if [[ $cpu == x64 ]]; then
+    cpu=amd64
+fi
 
 pin=$(jq -ce --arg host "$os/$cpu" '.dockpipe.artifacts[$host]' "$lock")
 release=$(jq -er .dockpipe.release "$lock")

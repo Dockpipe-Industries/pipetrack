@@ -9,6 +9,9 @@ trap 'rm -rf -- "$work"' EXIT
 tar -xzf "bin/$target.tar.gz" -C "$work"
 [[ $(<"$work/target") == "$target" ]]
 cd "$work"
+if [[ $os == windows ]]; then
+    pwsh.exe -NoProfile -NonInteractive -File "$root/workflows/test/assets/scripts/verify-machine.ps1" -Cpu "$cpu"
+fi
 app="$work/pipetrack$suffix"
 "./pipetrack-pitch$suffix"
 "./session-contract$suffix"
