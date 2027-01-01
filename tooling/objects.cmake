@@ -23,7 +23,7 @@ function(fetch_sdk target)
          PATTERNS "${native}/libpipelang_native_app_runtime.a" "sdk/share/pipelang-model/licenses/*")
     if(target STREQUAL "linux-x64")
         file(ARCHIVE_EXTRACT INPUT "${archive}" DESTINATION "${cache}"
-             PATTERNS "${native}/pipelang-objectc")
+             PATTERNS "${native}/pipelang-objectc" "sdk/share/pipelang-model/libraries/json/*")
     endif()
 endfunction()
 
@@ -31,6 +31,7 @@ file(MAKE_DIRECTORY "${cache}" "${objects}")
 set(compiler "${cache}/${native}/pipelang-objectc")
 configure_file("${root}/tooling/llc-pic.sh.in" "${cache}/llc-pic" @ONLY
     FILE_PERMISSIONS OWNER_READ OWNER_EXECUTE)
+configure_file("${root}/tooling/source-libraries.json.in" "${cache}/references.json" @ONLY)
 set(contract_root "${root}/bin/session-contract")
 file(COPY "${root}/src/engine" "${root}/src/session" "${root}/tests/SessionContract.pipe"
      DESTINATION "${contract_root}/src")
@@ -48,6 +49,7 @@ foreach(target IN ITEMS linux-x64 linux-arm64 windows-x64 windows-arm64 macos-ar
         set(session_llc "${cache}/llc-pic")
     endif()
     execute_process(COMMAND "${compiler}" --runtime --project-root "${root}"
+        --source-libraries "${cache}/references.json"
         --project-entry Headless.pipe --entry Headless.Application.Run
         --target "${target}" --llc "${session_llc}"
         --output "${objects}/${target}/session${extension}" COMMAND_ERROR_IS_FATAL ANY)

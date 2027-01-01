@@ -55,3 +55,5 @@ install(DIRECTORY "${model}/licenses/" DESTINATION licenses/pipelang)
 add_test(NAME session-lifecycle COMMAND "${contract_path}")
 add_test(NAME offline-session COMMAND "${CMAKE_COMMAND}" "-DAPP=${session_path}"
     -P "${CMAKE_SOURCE_DIR}/tests/Headless.cmake")
+add_test(NAME project-roundtrip COMMAND "${CMAKE_COMMAND}" "-DAPP=${session_path}"
+    -P "${CMAKE_SOURCE_DIR}/tests/Project.cmake")

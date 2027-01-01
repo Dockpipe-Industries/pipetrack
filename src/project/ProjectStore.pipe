@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: Apache-2.0
+module ProjectStore;
+import PipeLang.Json;
+import Song;
+import Validation;
+import Bindings;
+
+public Class Store {
+    public static Result<Project,string> Read(string path, CancellationToken token) {
+        var bytes = try File.ReadBytes(path, 262144, token);
+        var limits = new JsonReadLimits { inputBytes = 262144, depth = 16, nodes = 131072 };
+        var project = try ProjectJsonCodec.DecodeOwned(bytes, limits, true, token);
+        if (project.Version != 1 && project.Version != 2)
+            return Result<Project,string>.Failure("Unsupported project version");
+        if (project.Id <= 0 || project.Revisions.Count > 16)
+            return Result<Project,string>.Failure("Invalid project identity or history");
+
+        // Version 1 used one-based revision positions.
+        if (project.Version == 1) {
+            if (project.Cursor < 1)
+                return Result<Project,string>.Failure("Invalid legacy cursor");
+            project.Cursor = project.Cursor - 1;
+            project.Version = 2;
+        }
+
+        if (project.Cursor < 0 || project.Cursor >= project.Revisions.Count)
+            return Result<Project,string>.Failure("Invalid history cursor");
+        foreach (var revision in project.Revisions) {
+            if (!Validation.Valid(revision))
+                return Result<Project,string>.Failure("Invalid arrangement");
+        }
+        return Result<Project,string>.Success(project);
+    }
+
+    public static Result<Project,string> Edit(Project project, CancellationToken token) {
+        var bytes = try File.ReadBytes("edit.json", 262144, token);
+        var song = try ArrangementJsonCodec.DecodeOwned(bytes, new JsonReadLimits { inputBytes = 262144 }, true, token);
+        if (!Validation.Valid(song))
+            return Result<Project,string>.Failure("Invalid edit");
+
+        var history = List<Arrangement>.Empty();
+        var first = 0;
+        if (project.Cursor == 15)
+            first = 1;
+        for (int index = first; index <= project.Cursor; index = index + 1)
+            history.Add(project.Revisions.At(index));
+        history.Add(song);
+        project.Revisions = history;
+        project.Cursor = history.Count - 1;
+        return Result<Project,string>.Success(project);
+    }
+
+    public static Result<int,string> Run(string command, CancellationToken token) {
+        var project = try Read("project.json", token);
+        if (command == "relink" || command == "resolve")
+            return Bindings.Resolve(project, command == "relink", token);
+        if (command == "open")
+            return Result<int,string>.Success(project.Cursor);
+
+        if (command == "edit" || command == "autosave") {
+            project = try Edit(project, token);
+        } else if (command == "undo" && project.Cursor > 0) {
+            project.Cursor = project.Cursor - 1;
+        } else if (command == "redo" && project.Cursor + 1 < project.Revisions.Count) {
+            project.Cursor = project.Cursor + 1;
+        } else if (command == "recover") {
+            var recovered = try Read("autosave.json", token);
+            if (recovered.Id != project.Id)
+                return Result<int,string>.Failure("Recovery belongs to another project");
+            project = recovered;
+        } else if (command != "save") {
+            return Result<int,string>.Failure("Unavailable project operation");
+        }
+
+        var bytes = try ProjectJsonCodec.EncodeOwned(project, 262144, false, token);
+        if (command == "autosave")
+            try File.WriteBytesAtomic("autosave.json", bytes, 262144, token);
+        else
+            try File.WriteBytesAtomic("project.json", bytes, 262144, token);
+        return Result<int,string>.Success(project.Cursor);
+    }
+}

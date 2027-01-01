@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: Apache-2.0
+module Song;
+import PipeLang.Json;
+
+// Identifiers describe musical intent. Port handles, paths and permissions stay local.
+public Record Track {
+    public int Id;
+    public int Profile;
+    public int Route;
+    public int Script;
+}
+
+public Record Clip {
+    public int Id;
+    public int TrackId;
+    public int Tick;
+    public int Duration;
+    public int Note;
+    public int Asset;
+}
+
+public Record Tempo {
+    public int Tick;
+    public int MicrosPerBeat;
+}
+
+public Record Meter {
+    public int Tick;
+    public int Beats;
+    public int Unit;
+}
+
+public Record Automation {
+    public int TrackId;
+    public int Parameter;
+    public int Tick;
+    public int Value;
+}
+
+public json(snake_case) Record Arrangement {
+    public List<Track> Tracks;
+    public List<Clip> Clips;
+    public List<Tempo> Tempos;
+    public List<Meter> Meters;
+    public List<Automation> AutomationPoints;
+}
+
+public json(snake_case) Record Project {
+    public int Version;
+    public int Id;
+    public int Cursor;
+    public List<Arrangement> Revisions;
+}

@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 module Headless;
 import Session;
+import ProjectStore;
 
 public Class Application {
-    public static Result<int,string> Run(Array<string> args) {
+    public static Result<int,string> Run(Array<string> args, CancellationToken token) {
+        if (args.Count == 2 && args.At(0) == "--project")
+            return Store.Run(args.At(1), token);
+
         var mode = "--offline";
         if (args.Count == 1)
             mode = args.At(0);

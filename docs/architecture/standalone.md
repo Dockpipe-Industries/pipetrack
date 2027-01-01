@@ -1,7 +1,7 @@
 # Standalone session and capability inventory
 
 [PT-001](https://github.com/Dockpipe-Industries/pipetrack/issues/3) starts with
-one bounded, offline note. The executable imports only application modules.
+one bounded, offline note. The executable imports application modules and the pinned PipeLang.Json source library.
 No package install, network access, device discovery or audio thread is part
 of starting a session.
 

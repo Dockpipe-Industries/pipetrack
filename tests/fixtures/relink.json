@@ -1,0 +1,5 @@
+{
+  "project_id": 42,
+  "media": [{"asset": 11, "slot": 6}],
+  "ports": [{"route": 202, "port": 3}]
+}
