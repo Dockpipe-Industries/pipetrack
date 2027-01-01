@@ -6,7 +6,13 @@ It will run independently, with an optional DockPipe package.
 
 ## Current scope
 
-The first executable is a hardware-free pitch range check. It exercises the
+Run `pipetrack` to open a headless session, play and release a simulated
+middle C, then close. It prints the number of completed notes (`1`) and exits
+without producing audio. Use `--cancel-after-onset` to interrupt a
+held note (exit 2). Live output (`--live`) and invalid options fail with an
+explanation (exit 1). See the [capability inventory](docs/architecture/standalone.md).
+
+The separate pipetrack-pitch executable is a hardware-free pitch range check. It exercises the
 PipeLang classifier across every MIDI note and two invalid inputs. The reference
 profile maps MIDI 36 to 0 V and 96 to 5 V at 1 V/octave. This is a software
 fixture. It does not calibrate, drive or flash hardware.
@@ -26,10 +32,11 @@ cmake -S . -B bin/build -DCMAKE_BUILD_TYPE=Release
 cmake --build bin/build --config Release
 ctest --test-dir bin/build -C Release --output-on-failure
 cmake --install bin/build --config Release --prefix bin/candidate
+bin/candidate/bin/pipetrack
 bin/candidate/bin/pipetrack-pitch
 ```
 
-The generator downloads and verifies the Linux x64 SDK. CI links the resulting
+The generator checks the pinned SDK archives for all six target runtimes. CI links the resulting
 objects and runs the C++ contract harness on each target OS and architecture.
 The standalone executable has no DockPipe runtime dependency.
 

@@ -1,0 +1,3 @@
+#!/bin/sh
+# The native runtime uses address tables. Keep them relocatable in Linux PIEs.
+exec "@llc@" "$@" -relocation-model=pic

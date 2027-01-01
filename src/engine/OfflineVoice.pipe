@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: Apache-2.0
+module OfflineVoice;
+
+public Class Voice {
+    private int heldNote = -1;
+
+    public bool NoteOn(int note) {
+        if (heldNote != -1 || note < 0 || note > 127)
+            return false;
+
+        heldNote = note;
+        return true;
+    }
+
+    public bool NoteOff(int note) {
+        if (heldNote != note || heldNote == -1)
+            return false;
+
+        heldNote = -1;
+        return true;
+    }
+
+    public void Silence() {
+        heldNote = -1;
+    }
+
+    public pure bool IsSilent() {
+        return heldNote == -1;
+    }
+}
