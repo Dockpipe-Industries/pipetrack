@@ -72,7 +72,8 @@ else
 fi
 verify "$tmp/payload" ""
 if [[ $os == windows ]]; then
-    unzip -p "$tmp/payload" "$exe" >"$tmp/$exe"
+    # Windows ships libarchive tar with ZIP support. Git Bash also bundles GNU tar.
+    "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xOf "$tmp/payload" "$exe" >"$tmp/$exe"
 else
     tar -xzOf "$tmp/payload" "$exe" >"$tmp/$exe"
 fi
