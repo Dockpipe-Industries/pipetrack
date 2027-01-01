@@ -1,0 +1,8 @@
+name: test
+docker_preflight: false
+vault: none
+steps:
+  - id: contract
+    kind: host
+    cwd: repo
+    cmd: ctest --test-dir bin/build -C Release --output-on-failure --no-tests=error

@@ -1,0 +1,3 @@
+name: pipetrack
+queries:
+  - uses: security-extended

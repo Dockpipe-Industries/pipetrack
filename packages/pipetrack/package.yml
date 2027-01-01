@@ -1,0 +1,10 @@
+schema: 1
+kind: package
+name: pipetrack
+version: 0.1.0
+title: PipeTrack
+license: Apache-2.0
+repository: https://github.com/Dockpipe-Industries/pipetrack
+description: Run the standalone PipeTrack pitch range check.
+test:
+  script: tests/run.sh

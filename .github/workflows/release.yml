@@ -1,0 +1,9 @@
+name: Native PipeTrack package candidate
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    uses: ./.github/workflows/ci.yml

@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: Apache-2.0
+module PipeTrack;
+
+public Class Pitch {
+    // Unipolar 0 to 5 V at 1 V/oct, C2 (MIDI 36) at zero. No hardware I/O.
+    public static pure int Classify(int note) {
+        if (note < 36)
+            return 1;
+        if (note > 96)
+            return 2;
+
+        return 0;
+    }
+}

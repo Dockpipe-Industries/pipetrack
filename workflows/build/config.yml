@@ -1,0 +1,12 @@
+name: build
+docker_preflight: false
+vault: none
+steps:
+  - id: configure
+    kind: host
+    cwd: repo
+    cmd: cmake -S . -B bin/build -DCMAKE_BUILD_TYPE=Release
+  - id: compile
+    kind: host
+    cwd: repo
+    cmd: cmake --build bin/build --config Release

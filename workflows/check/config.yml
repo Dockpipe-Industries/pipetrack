@@ -1,0 +1,8 @@
+name: check
+docker_preflight: false
+vault: none
+steps:
+  - id: pins
+    kind: host
+    cwd: repo
+    cmd: cmake -P workflows/check/assets/scripts/verify.cmake

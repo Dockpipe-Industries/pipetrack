@@ -1,0 +1,5 @@
+/bin/
+/.dockpipe/
+/packages/workflows/
+/packages/resolvers/
+/.pipelang/

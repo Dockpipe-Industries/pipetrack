@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "compile": {
+    "workflows": [
+      "workflows",
+      "packages"
+    ]
+  },
+  "dockpipe_version": "0.6.50-staging.cli.sha8327f97bca2a",
+  "packages": {
+    "namespace": "dockpipeproject"
+  }
+}
