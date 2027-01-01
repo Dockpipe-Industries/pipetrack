@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 set -euo pipefail
 scripts=workflows/build/assets/scripts
-selection=()
+local_build=false
 if [[ ${1:-} == --local ]]; then
-    selection=(--local)
+    local_build=true
     shift
 fi
 source "$scripts/sdk.sh"
@@ -43,16 +43,17 @@ flags=(--target "$target" --offline --link-sdk "$link" --link-sdk-sha256 "$(<"$l
        "${backend[@]}" "${platform[@]}" "${sdk_args[@]}")
 out="$work/products"
 mkdir "$out"
-if [[ ${#selection[@]} != 0 ]]; then
+if [[ $local_build == true ]]; then
+    flags+=(--local)
     out="$root/.pipelang/local/bin"
     mkdir -p "$out"
 fi
 if [[ $host != linux-x64 && ! -e pipelang.host.json ]]; then
     "$cli" package bind-host --project-root "$root"
 fi
-"$cli" build "${flags[@]}" "${selection[@]}" --project-root "$root" --project-entry Headless.pipe \
+"$cli" build "${flags[@]}" --project-root "$root" --project-entry Headless.pipe \
     --entry Headless.Application.Run --output "$out/pipetrack$suffix"
-if [[ ${#selection[@]} != 0 ]]; then
+if [[ $local_build == true ]]; then
     exit 0
 fi
 
