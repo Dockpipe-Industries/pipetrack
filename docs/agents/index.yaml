@@ -1,0 +1,38 @@
+schema: 1
+routes:
+  - task: architecture-and-dependencies
+    stories: [PT-001]
+    read: [docs/agents/core/ownership.md, tooling/sdk.json, README.md]
+  - task: session-and-transport
+    stories: [PT-002, PT-003, PT-004]
+    read: [docs/agents/core/ownership.md, docs/agents/tasks/session.md]
+  - task: arrangement-and-editing
+    stories: [PT-005, PT-006, PT-010]
+    read: [docs/agents/tasks/session.md, docs/agents/tasks/performance.md]
+  - task: midi-voices-and-sync
+    stories: [PT-007, PT-008, PT-009]
+    read: [docs/agents/tasks/performance.md, docs/agents/tasks/session.md]
+  - task: audio-and-production
+    stories: [PT-011, PT-012, PT-013]
+    read: [docs/agents/tasks/audio.md, docs/agents/tasks/session.md]
+  - task: embedded-firmware-and-gpio
+    stories: [PT-014, PT-015]
+    read: [docs/agents/core/ownership.md, docs/agents/tasks/embedded.md]
+  - task: cv-calibration-and-pipematrix
+    stories: [PT-016, PT-017, PT-018]
+    read: [docs/agents/tasks/embedded.md, docs/agents/tasks/audio.md, src/Pitch.pipe]
+  - task: accompaniment-and-scripting
+    stories: [PT-019, PT-020]
+    read: [docs/agents/tasks/performance.md, docs/agents/tasks/session.md]
+  - task: mobile-and-dashboards
+    stories: [PT-021, PT-024]
+    read: [docs/agents/tasks/hosting.md, docs/agents/tasks/session.md]
+  - task: packages-and-native-embedding
+    stories: [PT-022, PT-023, PT-025]
+    read: [docs/agents/tasks/hosting.md, packages/pipetrack/package.yml, docs/agents/core/ownership.md]
+  - task: rig-qualification
+    stories: [PT-026]
+    read: [docs/agents/tasks/performance.md, docs/agents/tasks/embedded.md, docs/agents/tasks/audio.md]
+  - task: workflows-security-and-release
+    stories: [PT-027]
+    read: [docs/agents/core/validation.md, SECURITY.md, .github/workflows/ci.yml, .github/workflows/codeql.yml, .github/workflows/release.yml]

@@ -17,3 +17,11 @@ foreach(pipeline IN LISTS pipelines)
         endif()
     endforeach()
 endforeach()
+
+# Both required pipelines must run on the synthetic commit tested by the dev queue.
+foreach(name IN ITEMS ci codeql)
+    file(READ ".github/workflows/${name}.yml" workflow)
+    if(NOT workflow MATCHES "merge_group:[ \n]+types: \\[checks_requested\\]")
+        message(FATAL_ERROR "${name} must handle merge queue candidates")
+    endif()
+endforeach()
