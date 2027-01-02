@@ -16,6 +16,7 @@ public Class Application {
 
         var session = new Session();
         var result = session.Open(mode == "--live");
+
         if (result == Outcome.Unsupported)
             return Result<int,string>.Failure("Live output is unsupported");
         if (result != Outcome.Success)
