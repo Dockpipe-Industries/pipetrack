@@ -6,15 +6,29 @@ import Validation;
 import Bindings;
 import Replay;
 
+public Enum ProjectOperation {
+    Autosave,
+    Edit,
+    Open,
+    Recover,
+    Redo,
+    Relink,
+    Replay,
+    Resolve,
+    Save,
+    Undo
+}
+
 public Class Store {
     public static Result<Project,string> Read(string path, CancellationToken token) {
         var bytes = try File.ReadBytes(path, 262144, token);
         var limits = new JsonReadLimits { inputBytes = 262144, depth = 16, nodes = 131072 };
-        var project = try ProjectJsonCodec.DecodeOwned(bytes, limits, true, token);
+        var document = try ProjectDocumentJsonCodec.DecodeOwned(bytes, limits, true, token);
+        var project = try SongFormat.ReadProject(document);
 
         if (project.Version != 1 && project.Version != 2)
             return Result<Project,string>.Failure("Unsupported project version");
-        if (project.Id <= 0 || project.Revisions.Count > 16)
+        if (project.Id <= 0)
             return Result<Project,string>.Failure("Invalid project identity or history");
 
         // Version 1 used one-based revision positions.
@@ -39,7 +53,8 @@ public Class Store {
 
     public static Result<Project,string> Edit(Project project, CancellationToken token) {
         var bytes = try File.ReadBytes("edit.json", 262144, token);
-        var song = try ArrangementJsonCodec.DecodeOwned(bytes, new JsonReadLimits { inputBytes = 262144 }, true, token);
+        var document = try ArrangementDocumentJsonCodec.DecodeOwned(bytes, new JsonReadLimits { inputBytes = 262144 }, true, token);
+        var song = try SongFormat.ReadArrangement(document);
 
         if (!Validation.Valid(song))
             return Result<Project,string>.Failure("Invalid edit");
@@ -47,7 +62,7 @@ public Class Store {
         var history = List<Arrangement>.Empty();
         var first = 0;
 
-        if (project.Cursor == 15)
+        if (project.Cursor == SongLimits.MaxRevisions - 1)
             first = 1;
 
         for (int index = first; index <= project.Cursor; index = index + 1)
@@ -59,33 +74,69 @@ public Class Store {
         return Result<Project,string>.Success(project);
     }
 
-    public static Result<int,string> Run(string command, CancellationToken token) {
+    private static Result<ProjectOperation,string> ParseOperation(string value) {
+        if (value == "autosave")
+            return Result<ProjectOperation,string>.Success(ProjectOperation.Autosave);
+
+        if (value == "edit")
+            return Result<ProjectOperation,string>.Success(ProjectOperation.Edit);
+
+        if (value == "open")
+            return Result<ProjectOperation,string>.Success(ProjectOperation.Open);
+
+        if (value == "recover")
+            return Result<ProjectOperation,string>.Success(ProjectOperation.Recover);
+
+        if (value == "redo")
+            return Result<ProjectOperation,string>.Success(ProjectOperation.Redo);
+
+        if (value == "relink")
+            return Result<ProjectOperation,string>.Success(ProjectOperation.Relink);
+
+        if (value == "replay")
+            return Result<ProjectOperation,string>.Success(ProjectOperation.Replay);
+
+        if (value == "resolve")
+            return Result<ProjectOperation,string>.Success(ProjectOperation.Resolve);
+
+        if (value == "save")
+            return Result<ProjectOperation,string>.Success(ProjectOperation.Save);
+
+        if (value == "undo")
+            return Result<ProjectOperation,string>.Success(ProjectOperation.Undo);
+
+        return Result<ProjectOperation,string>.Failure("Unavailable project operation");
+    }
+
+    public static Result<int,string> Run(string value, CancellationToken token) {
+        var command = try ParseOperation(value);
+
         var project = try Read("project.json", token);
-        if (command == "replay")
+        if (command == ProjectOperation.Replay)
             return Replay.Run(project.Revisions.At(project.Cursor), token);
-        if (command == "relink" || command == "resolve")
-            return Bindings.Resolve(project, command == "relink", token);
-        if (command == "open")
+        if (command == ProjectOperation.Relink || command == ProjectOperation.Resolve)
+            return Bindings.Resolve(project, command == ProjectOperation.Relink, token);
+        if (command == ProjectOperation.Open)
             return Result<int,string>.Success(project.Cursor);
 
-        if (command == "edit" || command == "autosave") {
+        if (command == ProjectOperation.Edit || command == ProjectOperation.Autosave) {
             project = try Edit(project, token);
-        } else if (command == "undo" && project.Cursor > 0) {
+        } else if (command == ProjectOperation.Undo && project.Cursor > 0) {
             project.Cursor = project.Cursor - 1;
-        } else if (command == "redo" && project.Cursor + 1 < project.Revisions.Count) {
+        } else if (command == ProjectOperation.Redo && project.Cursor + 1 < project.Revisions.Count) {
             project.Cursor = project.Cursor + 1;
-        } else if (command == "recover") {
+        } else if (command == ProjectOperation.Recover) {
             var recovered = try Read("autosave.json", token);
             if (recovered.Id != project.Id)
                 return Result<int,string>.Failure("Recovery belongs to another project");
 
             project = recovered;
-        } else if (command != "save") {
+        } else if (command != ProjectOperation.Save) {
             return Result<int,string>.Failure("Unavailable project operation");
         }
 
-        var bytes = try ProjectJsonCodec.EncodeOwned(project, 262144, false, token);
-        if (command == "autosave")
+        var bytes = try ProjectDocumentJsonCodec.EncodeOwned(SongFormat.WriteProject(project), 262144, false, token);
+        if (command == ProjectOperation.Autosave)
             try File.WriteBytesAtomic("autosave.json", bytes, 262144, token);
         else
             try File.WriteBytesAtomic("project.json", bytes, 262144, token);
