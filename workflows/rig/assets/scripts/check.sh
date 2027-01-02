@@ -34,3 +34,11 @@ status=0
 test "$status" = 1
 grep -F 'Invalid rig' stderr
 cmp "$fixtures/unison/expected.json" ledger.json
+
+# Unknown fault names must fail before replacing a valid trace.
+jq '.faults = [{"route":1,"tick":0,"action":"reconnect"}]' "$fixtures/unison/rig.json" >rig.json
+status=0
+"$app" --project trace >stdout 2>stderr || status=$?
+test "$status" = 1
+grep -F 'Invalid rig' stderr
+cmp "$fixtures/unison/expected.json" ledger.json

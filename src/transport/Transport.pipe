@@ -35,6 +35,7 @@ public Class Transport {
         generation = generation + 1;
         forced = forced + held;
         held = 0;
+
         for (int index = 0; index < events.Count() / 2; index = index + 1)
             active.Set(index, false);
     }
@@ -43,6 +44,7 @@ public Class Transport {
         Silence();
         position = frame;
         next = 0;
+
         while (next < events.Count() && events.At(next).Frame < frame)
             next = next + 1;
     }
@@ -50,6 +52,7 @@ public Class Transport {
     public bool Seek(int frame) {
         if (frame < loopStart || frame > 1000000000000 || (loopEnd > 0 && frame >= loopEnd))
             return false;
+
         Move(frame);
         return true;
     }
@@ -57,18 +60,22 @@ public Class Transport {
     public bool Loop(int start, int end) {
         if (start < 0 || end <= start || end > 1000000000000)
             return false;
+
         loopStart = start;
         loopEnd = end;
         Move(start);
+
         return true;
     }
 
     public bool Restart(int countInFrames) {
         if (countInFrames < 0 || countInFrames > 1000000000)
             return false;
+
         Move(loopStart);
         position = loopStart - countInFrames;
         running = true;
+
         return true;
     }
 
@@ -104,6 +111,7 @@ public Class Transport {
                 Stop();
                 return Step.Overflow;
             }
+
             var edge = events.At(next);
             if (edge.On) {
                 active.Set(edge.Slot, true);
@@ -114,13 +122,17 @@ public Class Transport {
                 released = released + 1;
                 held = held - 1;
             }
+
             next = next + 1;
             processed = processed + 1;
         }
+
         elapsed = elapsed + frames;
         position = end;
+
         if (loopEnd > 0 && position == loopEnd)
             Move(loopStart);
+
         return Step.Ok;
     }
 }

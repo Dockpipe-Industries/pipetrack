@@ -11,26 +11,32 @@ public Class Timebase {
         var weighted = 0;
         var start = 0;
         var period = tempos.At(0).MicrosPerBeat;
+
         foreach (var tempo in tempos) {
             if (tempo.Tick >= tick)
                 break;
+
             weighted = weighted + (tempo.Tick - start) * period;
             start = tempo.Tick;
             period = tempo.MicrosPerBeat;
         }
+
         weighted = weighted + (tick - start) * period;
 
         // Round down once, keeping the large product out of the numerator.
         var seconds = weighted / 960000000;
         var remainder = weighted - seconds * 960000000;
+
         return seconds * rate + remainder * rate / 960000000;
     }
 
     public static pure int Tick(List<Tempo> tempos, int sample, int rate) {
         var low = 0;
         var high = 100000000;
+
         if (sample < 0 || sample > Sample(tempos, high, rate))
             return -1;
+
         while (low < high) {
             var middle = low + (high - low + 1) / 2;
             if (Sample(tempos, middle, rate) <= sample)
@@ -38,6 +44,7 @@ public Class Timebase {
             else
                 high = middle - 1;
         }
+
         return low;
     }
 
@@ -45,12 +52,14 @@ public Class Timebase {
         var duration = Micros(elapsedFrames, rate);
         if (duration < 0 || originMicros < 0 || originMicros > 9223372036854775807 - duration)
             return -1;
+
         return originMicros + duration;
     }
 
     public static pure int Micros(int frame, int rate) {
         if (rate < 8000 || rate > 192000 || frame < 0 || frame > 1000000000000)
             return -1;
+
         return frame * 1000000 / rate;
     }
 }

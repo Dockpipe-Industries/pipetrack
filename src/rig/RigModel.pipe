@@ -26,7 +26,57 @@ public json(snake_case) Record Rig {
     public int Capacity;
 }
 
+public Enum EventKind {
+    On,
+    Off,
+    Control,
+    Retune,
+    Reset,
+    Remove
+}
+
+public Enum EventReason {
+    Delivered,
+    CvRange,
+    Lost,
+    VoiceLimit,
+    NoOwner,
+    Pwm,
+    UnsupportedControl,
+    PitchBend,
+    Offline,
+    Unmapped,
+    Panic,
+    Reset,
+    Remove
+}
+
 public Record Event {
+    public EventKind Kind;
+    public int Clip;
+    public int Track;
+    public int Route;
+    public int Channel;
+    public int Tick;
+    public int Duration;
+    public int Note;
+    public int Parameter;
+    public int Change;
+    public int Value;
+    public int Scheduled;
+    public int Observed;
+    public EventReason Reason;
+    public int Voice;
+    public int Bend;
+    public int MilliHz;
+    public int ReadbackMv;
+    public int Gate;
+    public int ReturnFrame;
+    public int ReturnSample;
+}
+
+// Ledger JSON retains the original spellings for offline clients.
+public Record LedgerEvent {
     public string Kind;
     public int Clip;
     public int Track;
@@ -55,5 +105,5 @@ public json(snake_case) Record Ledger {
     public int Revision;
     public int SampleRate;
     public bool Overflow;
-    public List<Event> Events;
+    public List<LedgerEvent> Events;
 }

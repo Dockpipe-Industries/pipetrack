@@ -11,10 +11,12 @@ public Class Signals {
     public static pure int Frequency(int cents) {
         var distance = cents - 6900;
         var frequency = 440000000;
+
         while (distance >= 1200) {
             frequency = frequency * 2;
             distance = distance - 1200;
         }
+
         while (distance < 0) {
             frequency = frequency / 2;
             distance = distance + 1200;
@@ -22,13 +24,16 @@ public Class Signals {
         // Keep the numerator within signed 64 bits even at MIDI 127 plus an octave.
         var ratio = 1000577790;
         var multiplier = 1000000000;
+
         while (distance > 0) {
             if (distance % 2 == 1)
                 multiplier = multiplier * ratio / 1000000000;
             distance = distance / 2;
+
             if (distance > 0)
                 ratio = ratio * ratio / 1000000000;
         }
+
         return (frequency * (multiplier / 10) / 100000000 + 500) / 1000;
     }
 
@@ -37,12 +42,14 @@ public Class Signals {
         var weight = 1000000;
         var factor = 990000;
         var remaining = frames;
+
         while (remaining > 0) {
             if (remaining % 2 == 1)
                 weight = weight * factor / 1000000;
             remaining = remaining / 2;
             factor = factor * factor / 1000000;
         }
+
         return target + (previous - target) * weight / 1000000;
     }
 
