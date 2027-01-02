@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: Apache-2.0
+module Bindings;
+import PipeLang.Json;
+import Song;
+
+public Record MediaLink {
+    public int Asset;
+    public int Slot;
+}
+
+public Record PortLink {
+    public int Route;
+    public int Port;
+}
+
+public json(snake_case) Record LocalMap {
+    public int ProjectId;
+    public List<MediaLink> Media;
+    public List<PortLink> Ports;
+}
+
+// Resolve local slots without touching a MIDI port, arming a script or changing a song.
+public Class Bindings {
+    public static Result<int,string> Resolve(Project project,
+        bool relink,
+        CancellationToken token) {
+        var path = "bindings.json";
+        if (relink)
+            path = "relink.json";
+
+        var input = try File.ReadBytes(path, 65536, token);
+        var map = try LocalMapJsonCodec.DecodeOwned(input, new JsonReadLimits { inputBytes = 65536 }, true, token);
+
+        if (map.ProjectId != project.Id || map.Ports.Count > 32 || map.Media.Count > 256)
+            return Result<int,string>.Failure("Invalid local map");
+
+        var routes = HashSet<int>.Empty();
+        foreach (var link in map.Ports) {
+            if (link.Route <= 0 || link.Port <= 0 || routes.Contains(link.Route))
+                return Result<int,string>.Failure("Invalid port binding");
+
+            routes.Add(link.Route);
+        }
+
+        var assets = HashSet<int>.Empty();
+        foreach (var link in map.Media) {
+            if (link.Asset <= 0 || link.Slot <= 0 || assets.Contains(link.Asset))
+                return Result<int,string>.Failure("Invalid media binding");
+
+            var media = try File.ReadBytes("media-" + string.FromInt(link.Slot), 1048576, token);
+            if (media.Length == 0)
+                return Result<int,string>.Failure("Empty media file");
+
+            assets.Add(link.Asset);
+        }
+
+        var song = project.Revisions.At(project.Cursor);
+        foreach (var clip in song.Clips) {
+            if (clip.Asset != 0 && !assets.Contains(clip.Asset))
+                return Result<int,string>.Failure("Missing media binding");
+        }
+
+        var offline = 0;
+        foreach (var track in song.Tracks) {
+            if (track.Route != 0 && !routes.Contains(track.Route))
+                offline = offline + 1;
+        }
+
+        if (relink) {
+            var bytes = try LocalMapJsonCodec.EncodeOwned(map, 65536, false, token);
+            try File.WriteBytesAtomic("bindings.json", bytes, 65536, token);
+        }
+
+        return Result<int,string>.Success(offline);
+    }
+}

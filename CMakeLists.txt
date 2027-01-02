@@ -35,7 +35,7 @@ function(link_pipelang name object_name)
     if(WIN32)
         set(executable "${CMAKE_BINARY_DIR}/${name}.exe")
         add_custom_command(OUTPUT "${executable}"
-            COMMAND "${linker}" -static "${input}" "${runtime}" -lshell32 -o "${executable}"
+            COMMAND "${linker}" -static "${input}" "${runtime}" -lshell32 -lws2_32 -ladvapi32 -lbcrypt -o "${executable}"
             DEPENDS "${input}" "${runtime}" VERBATIM)
         add_custom_target(${name} ALL DEPENDS "${executable}")
     else()
@@ -55,3 +55,5 @@ install(DIRECTORY "${model}/licenses/" DESTINATION licenses/pipelang)
 add_test(NAME session-lifecycle COMMAND "${contract_path}")
 add_test(NAME offline-session COMMAND "${CMAKE_COMMAND}" "-DAPP=${session_path}"
     -P "${CMAKE_SOURCE_DIR}/tests/Headless.cmake")
+add_test(NAME project-roundtrip COMMAND "${CMAKE_COMMAND}" "-DAPP=${session_path}"
+    -P "${CMAKE_SOURCE_DIR}/tests/Project.cmake")

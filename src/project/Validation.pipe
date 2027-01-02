@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: Apache-2.0
+module Validation;
+import Song;
+
+public Class Validation {
+    public static bool Valid(Arrangement song) {
+        if (song.Tracks.Count > SongLimits.MaxTracks || song.Clips.Count > SongLimits.MaxClips ||
+            song.AutomationPoints.Count > SongLimits.MaxAutomationPoints)
+            return false;
+
+        var tracks = HashSet<int>.Empty();
+        foreach (var track in song.Tracks) {
+            if (track.Id <= 0 || tracks.Contains(track.Id))
+                return false;
+            if (track.Route < 0 || track.Profile < 0 || track.Script < 0)
+                return false;
+
+            tracks.Add(track.Id);
+        }
+
+        var clips = HashSet<int>.Empty();
+        foreach (var clip in song.Clips) {
+            if (!tracks.Contains(clip.TrackId) || clip.Id <= 0 || clips.Contains(clip.Id))
+                return false;
+            if (clip.Tick < 0 || clip.Tick > SongLimits.MaxTick ||
+                clip.Duration <= 0 || clip.Duration > SongLimits.MaxTick - clip.Tick)
+                return false;
+            if (clip.Asset < 0 || clip.Note < 0 || clip.Note > SongLimits.MaxMidiNote)
+                return false;
+
+            clips.Add(clip.Id);
+        }
+
+        foreach (var point in song.AutomationPoints) {
+            if (!tracks.Contains(point.TrackId) || point.Parameter < 0 || point.Tick < 0 || point.Tick > SongLimits.MaxTick)
+                return false;
+        }
+
+        if (song.Tempos.Count == 0 || song.Meters.Count == 0 ||
+            song.Tempos.Count > SongLimits.MaxTempoChanges || song.Meters.Count > SongLimits.MaxMeterChanges)
+            return false;
+        if (song.Tempos.At(0).Tick != 0 || song.Meters.At(0).Tick != 0)
+            return false;
+
+        var previous = -1;
+        foreach (var tempo in song.Tempos) {
+            if (tempo.Tick <= previous || tempo.Tick > SongLimits.MaxTick ||
+                tempo.MicrosPerBeat < SongLimits.MinMicrosPerBeat || tempo.MicrosPerBeat > SongLimits.MaxMicrosPerBeat)
+                return false;
+
+            previous = tempo.Tick;
+        }
+
+        previous = -1;
+        foreach (var meter in song.Meters) {
+            if (meter.Tick <= previous || meter.Tick > SongLimits.MaxTick || meter.Beats <= 0 || meter.Beats > SongLimits.MaxBeatsPerMeasure)
+                return false;
+
+            previous = meter.Tick;
+        }
+
+        return true;
+    }
+}

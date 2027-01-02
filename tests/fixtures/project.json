@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": 42,
+  "cursor": 1,
+  "revisions": [{
+    "tracks": [
+      {"id": 1, "profile": 10, "route": 101, "script": 0},
+      {"id": 2, "profile": 20, "route": 202, "script": 7}
+    ],
+    "clips": [
+      {"id": 1, "track_id": 1, "tick": 0, "duration": 1440, "note": 60, "asset": 0},
+      {"id": 2, "track_id": 2, "tick": 960, "duration": 960, "note": 67, "asset": 11}
+    ],
+    "tempos": [
+      {"tick": 0, "micros_per_beat": 500000},
+      {"tick": 960, "micros_per_beat": 400000}
+    ],
+    "meters": [{"tick": 0, "beats": 4, "unit": 4}],
+    "automation_points": [{"track_id": 1, "parameter": 74, "tick": 320, "value": 64}]
+  }]
+}

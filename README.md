@@ -86,3 +86,28 @@ candidate. Keep application behavior in PipeLang and use PipeView and PipeKit
 for the UI. C++ here is a test harness for the native ABI.
 
 [Apache-2.0](LICENSE) · [Security reporting](SECURITY.md)
+
+## Offline projects
+
+Copy [the example project](tests/fixtures/project.json) to a fresh directory.
+From that directory run `pipetrack --project open`. It prints the current
+revision index without changing the file or running scripts. Each invocation
+uses the current directory as a project workspace. Keep one writer per project.
+
+| Operation after `--project` | Behavior |
+| --- | --- |
+| `save` | Atomically rewrite project.json, migrating a v1 one-based cursor to v2 zero-based. |
+| `edit` | Read a complete arrangement from edit.json, truncate redo history and commit. |
+| `undo`, `redo` | Move and save the cursor. Reject moves past either end. |
+| `autosave` | Stage the edit in autosave.json without changing the primary. The caller triggers each snapshot. |
+| `recover` | Explicitly replace a readable primary with the validated autosave of the same project ID. |
+| `relink`, `resolve` | Validate relink.json and save bindings.json, or verify existing bindings. Print the number of tracks missing a port. |
+
+A revision contains tracks, clips, tempo and meter maps and automation at
+960 ticks per quarter note. Profile, script, asset and route IDs travel with
+the song. Zero means unassigned. Only numeric references are portable.
+[Local bindings](tests/fixtures/relink.json) map routes to port numbers and
+assets to files named media-N where N is the local slot. No port opens.
+This first media check accepts nonempty files up to 1 MiB. It does not decode
+audio or verify content identity. Projects keep the latest 16 snapshots within
+256 KiB. Copy out the primary before intentionally restoring an older autosave.

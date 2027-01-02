@@ -1,0 +1,201 @@
+// SPDX-License-Identifier: Apache-2.0
+module Song;
+import PipeLang.Json;
+
+// Identifiers describe musical intent. Port handles, paths and permissions stay local.
+public Record Track {
+    public int Id;
+    public int Profile;
+    public int Route;
+    public int Script;
+}
+
+public Record Clip {
+    public int Id;
+    public int TrackId;
+    public int Tick;
+    public int Duration;
+    public int Note;
+    public int Asset;
+}
+
+public Record Tempo {
+    public int Tick;
+    public int MicrosPerBeat;
+}
+
+public Enum MeterUnit {
+    Whole,
+    Half,
+    Quarter,
+    Eighth,
+    Sixteenth
+}
+
+public Record Meter {
+    public int Tick;
+    public int Beats;
+    public MeterUnit Unit;
+}
+
+public Record Automation {
+    public int TrackId;
+    public int Parameter;
+    public int Tick;
+    public int Value;
+}
+
+public Record Arrangement {
+    public List<Track> Tracks;
+    public List<Clip> Clips;
+    public List<Tempo> Tempos;
+    public List<Meter> Meters;
+    public List<Automation> AutomationPoints;
+}
+
+public Record Project {
+    public int Version;
+    public int Id;
+    public int Cursor;
+    public List<Arrangement> Revisions;
+}
+
+public Class SongLimits {
+    public const int MaxRevisions = 16;
+    public const int MaxTracks = 32;
+    public const int MaxClips = 256;
+    public const int MaxAutomationPoints = 256;
+    public const int MaxTempoChanges = 64;
+    public const int MaxMeterChanges = 64;
+    public const int MaxTick = 100000000;
+    public const int MaxMidiNote = 127;
+    public const int MaxBeatsPerMeasure = 32;
+    public const int MinMicrosPerBeat = 100000;
+    public const int MaxMicrosPerBeat = 3000000;
+}
+
+// Schema 1 and 2 store note denominators as integers. Only these wire records
+// participate in generated JSON codecs.
+public Record MeterDocument {
+    public int Tick;
+    public int Beats;
+    public int Unit;
+}
+
+public json(snake_case) Record ArrangementDocument {
+    public List<Track> Tracks;
+    public List<Clip> Clips;
+    public List<Tempo> Tempos;
+    public List<MeterDocument> Meters;
+    public List<Automation> AutomationPoints;
+}
+
+public json(snake_case) Record ProjectDocument {
+    public int Version;
+    public int Id;
+    public int Cursor;
+    public List<ArrangementDocument> Revisions;
+}
+
+public Class SongFormat {
+    private static Result<MeterUnit,string> DecodeUnit(int denominator) {
+        if (denominator == 1)
+            return Result<MeterUnit,string>.Success(MeterUnit.Whole);
+        if (denominator == 2)
+            return Result<MeterUnit,string>.Success(MeterUnit.Half);
+        if (denominator == 4)
+            return Result<MeterUnit,string>.Success(MeterUnit.Quarter);
+        if (denominator == 8)
+            return Result<MeterUnit,string>.Success(MeterUnit.Eighth);
+        if (denominator == 16)
+            return Result<MeterUnit,string>.Success(MeterUnit.Sixteenth);
+
+        return Result<MeterUnit,string>.Failure("Invalid meter unit");
+    }
+
+    private static int Denominator(MeterUnit unit) {
+        if (unit == MeterUnit.Whole)
+            return 1;
+        if (unit == MeterUnit.Half)
+            return 2;
+        if (unit == MeterUnit.Quarter)
+            return 4;
+        if (unit == MeterUnit.Eighth)
+            return 8;
+
+        return 16;
+    }
+
+    public static Result<Arrangement,string> ReadArrangement(ArrangementDocument document) {
+        if (document.Meters.Count > SongLimits.MaxMeterChanges)
+            return Result<Arrangement,string>.Failure("Too many meter changes");
+
+        var meters = List<Meter>.Empty();
+        foreach (var item in document.Meters) {
+            var unit = try DecodeUnit(item.Unit);
+            meters.Add(new Meter {
+                Tick = item.Tick,
+                Beats = item.Beats,
+                Unit = unit
+            });
+        }
+
+        return Result<Arrangement,string>.Success(new Arrangement {
+            Tracks = document.Tracks,
+            Clips = document.Clips,
+            Tempos = document.Tempos,
+            Meters = meters,
+            AutomationPoints = document.AutomationPoints
+        });
+    }
+
+    public static ArrangementDocument WriteArrangement(Arrangement song) {
+        var meters = List<MeterDocument>.Empty();
+        foreach (var meter in song.Meters) {
+            meters.Add(new MeterDocument {
+                Tick = meter.Tick,
+                Beats = meter.Beats,
+                Unit = Denominator(meter.Unit)
+            });
+        }
+
+        return new ArrangementDocument {
+            Tracks = song.Tracks,
+            Clips = song.Clips,
+            Tempos = song.Tempos,
+            Meters = meters,
+            AutomationPoints = song.AutomationPoints
+        };
+    }
+
+    public static Result<Project,string> ReadProject(ProjectDocument document) {
+        if (document.Revisions.Count > SongLimits.MaxRevisions)
+            return Result<Project,string>.Failure("Invalid project identity or history");
+
+        var revisions = List<Arrangement>.Empty();
+        foreach (var item in document.Revisions) {
+            var song = try ReadArrangement(item);
+            revisions.Add(song);
+        }
+
+        return Result<Project,string>.Success(new Project {
+            Version = document.Version,
+            Id = document.Id,
+            Cursor = document.Cursor,
+            Revisions = revisions
+        });
+    }
+
+    public static ProjectDocument WriteProject(Project project) {
+        var revisions = List<ArrangementDocument>.Empty();
+        foreach (var song in project.Revisions)
+            revisions.Add(WriteArrangement(song));
+
+        return new ProjectDocument {
+            Version = project.Version,
+            Id = project.Id,
+            Cursor = project.Cursor,
+            Revisions = revisions
+        };
+    }
+}
