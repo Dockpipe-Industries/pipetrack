@@ -34,7 +34,8 @@ public Class Checks {
         };
 
         var bytes = try File.ReadBytes("project.json", 262144, token);
-        var project = try ProjectJsonCodec.DecodeOwned(bytes, new JsonReadLimits { inputBytes = 262144 }, true, token);
+        var document = try ProjectDocumentJsonCodec.DecodeOwned(bytes, new JsonReadLimits { inputBytes = 262144 }, true, token);
+        var project = try SongFormat.ReadProject(document);
         var song = project.Revisions.At(0);
         var preview = try PianoRoll.Preview(song, edit, token);
 

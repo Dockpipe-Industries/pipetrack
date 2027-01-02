@@ -18,6 +18,20 @@ check_project() {
     jq -es 'length == 2 and .[0] == .[1]' expected.json project.json >/dev/null
 }
 
+run unknown-operation reject
+check_project
+for unit in 1 2 4 8 16; do
+    jq --argjson unit "$unit" '.revisions[0].meters[0].unit = $unit' expected.json >project.json
+    run save 0
+    jq -e --argjson unit "$unit" '.revisions[0].meters[0].unit == $unit' project.json >/dev/null
+done
+
+jq '.revisions[0].meters[0].unit = 3' expected.json >invalid.json
+cp invalid.json project.json
+run save reject
+cmp invalid.json project.json
+cp expected.json project.json
+
 run open 0
 run replay 2
 check_project
