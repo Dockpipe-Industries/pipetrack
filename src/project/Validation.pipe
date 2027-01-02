@@ -4,7 +4,8 @@ import Song;
 
 public Class Validation {
     public static bool Valid(Arrangement song) {
-        if (song.Tracks.Count > 32 || song.Clips.Count > 256 || song.AutomationPoints.Count > 256)
+        if (song.Tracks.Count > SongLimits.MaxTracks || song.Clips.Count > SongLimits.MaxClips ||
+            song.AutomationPoints.Count > SongLimits.MaxAutomationPoints)
             return false;
 
         var tracks = HashSet<int>.Empty();
@@ -21,27 +22,30 @@ public Class Validation {
         foreach (var clip in song.Clips) {
             if (!tracks.Contains(clip.TrackId) || clip.Id <= 0 || clips.Contains(clip.Id))
                 return false;
-            if (clip.Tick < 0 || clip.Tick > 100000000 || clip.Duration <= 0 || clip.Duration > 100000000 - clip.Tick)
+            if (clip.Tick < 0 || clip.Tick > SongLimits.MaxTick ||
+                clip.Duration <= 0 || clip.Duration > SongLimits.MaxTick - clip.Tick)
                 return false;
-            if (clip.Asset < 0 || clip.Note < 0 || clip.Note > 127)
+            if (clip.Asset < 0 || clip.Note < 0 || clip.Note > SongLimits.MaxMidiNote)
                 return false;
 
             clips.Add(clip.Id);
         }
 
         foreach (var point in song.AutomationPoints) {
-            if (!tracks.Contains(point.TrackId) || point.Parameter < 0 || point.Tick < 0 || point.Tick > 100000000)
+            if (!tracks.Contains(point.TrackId) || point.Parameter < 0 || point.Tick < 0 || point.Tick > SongLimits.MaxTick)
                 return false;
         }
 
-        if (song.Tempos.Count == 0 || song.Meters.Count == 0 || song.Tempos.Count > 64 || song.Meters.Count > 64)
+        if (song.Tempos.Count == 0 || song.Meters.Count == 0 ||
+            song.Tempos.Count > SongLimits.MaxTempoChanges || song.Meters.Count > SongLimits.MaxMeterChanges)
             return false;
         if (song.Tempos.At(0).Tick != 0 || song.Meters.At(0).Tick != 0)
             return false;
 
         var previous = -1;
         foreach (var tempo in song.Tempos) {
-            if (tempo.Tick <= previous || tempo.Tick > 100000000 || tempo.MicrosPerBeat < 100000 || tempo.MicrosPerBeat > 3000000)
+            if (tempo.Tick <= previous || tempo.Tick > SongLimits.MaxTick ||
+                tempo.MicrosPerBeat < SongLimits.MinMicrosPerBeat || tempo.MicrosPerBeat > SongLimits.MaxMicrosPerBeat)
                 return false;
 
             previous = tempo.Tick;
@@ -49,9 +53,7 @@ public Class Validation {
 
         previous = -1;
         foreach (var meter in song.Meters) {
-            if (meter.Tick <= previous || meter.Tick > 100000000 || meter.Beats <= 0 || meter.Beats > 32)
-                return false;
-            if (meter.Unit != 1 && meter.Unit != 2 && meter.Unit != 4 && meter.Unit != 8 && meter.Unit != 16)
+            if (meter.Tick <= previous || meter.Tick > SongLimits.MaxTick || meter.Beats <= 0 || meter.Beats > SongLimits.MaxBeatsPerMeasure)
                 return false;
 
             previous = meter.Tick;
