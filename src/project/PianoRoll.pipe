@@ -1,0 +1,141 @@
+// SPDX-License-Identifier: Apache-2.0
+module PianoRoll;
+import PipeLang.Json;
+import Song;
+import Validation;
+
+// Deltas are always relative to the original selection, never to the last preview.
+public Enum RollAction {
+    Move,
+    Resize,
+    Quantize
+}
+
+public Record RollGesture {
+    public int Version;
+    public RollAction Action;
+    public List<int> ClipIds;
+    public int GridTicks;
+    public int Columns;
+    public int Rows;
+}
+
+public json(snake_case) Record RollGestureInput {
+    public int Version;
+    public string Action;
+    public List<int> ClipIds;
+    public int GridTicks;
+    public int Columns;
+    public int Rows;
+}
+
+public Class PianoRoll {
+    private static Result<RollAction,string> ParseAction(string value) {
+        if (value == "move")
+            return Result<RollAction,string>.Success(RollAction.Move);
+
+        if (value == "resize")
+            return Result<RollAction,string>.Success(RollAction.Resize);
+
+        if (value == "quantize")
+            return Result<RollAction,string>.Success(RollAction.Quantize);
+
+        return Result<RollAction,string>.Failure("Unknown piano roll action");
+    }
+
+    public static Result<RollGesture,string> Decode(RollGestureInput input) {
+        var action = try ParseAction(input.Action);
+        var decoded = new RollGesture {
+            Version = input.Version,
+            Action = action,
+            ClipIds = input.ClipIds,
+            GridTicks = input.GridTicks,
+            Columns = input.Columns,
+            Rows = input.Rows
+        };
+
+        return Result<RollGesture,string>.Success(decoded);
+    }
+
+    public static Result<Arrangement,string> Preview(Arrangement song,
+        RollGesture gesture,
+        CancellationToken token) {
+        if (gesture.Version != 1 || gesture.ClipIds.Count == 0 || gesture.ClipIds.Count > 256)
+            return Result<Arrangement,string>.Failure("Invalid piano roll selection");
+        if (gesture.GridTicks < 1 || gesture.GridTicks > 3840)
+            return Result<Arrangement,string>.Failure("Invalid piano roll grid");
+
+        int limit = 100000000 / gesture.GridTicks;
+        if (gesture.Columns < -limit || gesture.Columns > limit || gesture.Rows < -127 || gesture.Rows > 127)
+            return Result<Arrangement,string>.Failure("Piano roll movement out of bounds");
+        if (gesture.Action != RollAction.Move && gesture.Rows != 0)
+            return Result<Arrangement,string>.Failure("Only moves can change pitch");
+        if (gesture.Action == RollAction.Quantize && gesture.Columns != 0)
+            return Result<Arrangement,string>.Failure("Quantize takes no movement");
+
+        var selected = HashSet<int>.Empty();
+        foreach (var id in gesture.ClipIds) {
+            if (id <= 0 || selected.Contains(id))
+                return Result<Arrangement,string>.Failure("Invalid or repeated clip identity");
+
+            selected.Add(id);
+        }
+
+        int delta = gesture.Columns * gesture.GridTicks;
+        int matched = 0;
+        var clips = List<Clip>.Empty();
+
+        foreach (var source in song.Clips) {
+            if (token.IsCancellationRequested)
+                return Result<Arrangement,string>.Cancelled();
+
+            if (!selected.Contains(source.Id)) {
+                clips.Add(source);
+                continue;
+            }
+
+            if (source.Asset != 0)
+                return Result<Arrangement,string>.Failure("Piano roll selection includes media");
+
+            int tick = source.Tick;
+            int duration = source.Duration;
+            int pitch = source.Note;
+
+            if (gesture.Action == RollAction.Move) {
+                tick = tick + delta;
+                pitch = pitch - gesture.Rows;
+            } else if (gesture.Action == RollAction.Resize) {
+                duration = duration + delta;
+            } else {
+                int grid = gesture.GridTicks;
+                tick = ((tick + grid / 2) / grid) * grid;
+            }
+
+            clips.Add(new Clip {
+                Id = source.Id,
+                TrackId = source.TrackId,
+                Tick = tick,
+                Duration = duration,
+                Note = pitch,
+                Asset = 0
+            });
+            matched = matched + 1;
+        }
+
+        if (matched != gesture.ClipIds.Count)
+            return Result<Arrangement,string>.Failure("Missing piano roll note");
+
+        var result = new Arrangement {
+            Tracks = song.Tracks,
+            Clips = clips,
+            Tempos = song.Tempos,
+            Meters = song.Meters,
+            AutomationPoints = song.AutomationPoints
+        };
+
+        if (!Validation.Valid(result))
+            return Result<Arrangement,string>.Failure("Selection exceeds note or timeline limits");
+
+        return Result<Arrangement,string>.Success(result);
+    }
+}

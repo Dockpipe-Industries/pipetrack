@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "track_id": 1,
+  "start_tick": 1920,
+  "events": [
+    {"clip_id": 7, "tick": 0, "note": 60, "on": true},
+    {"clip_id": 8, "tick": 0, "note": 67, "on": true},
+    {"clip_id": 9, "tick": 320, "note": 60, "on": true},
+    {"clip_id": 9, "tick": 640, "note": 60, "on": false},
+    {"clip_id": 8, "tick": 960, "note": 67, "on": false},
+    {"clip_id": 7, "tick": 1280, "note": 60, "on": false}
+  ]
+}

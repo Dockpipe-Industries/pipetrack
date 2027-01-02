@@ -58,6 +58,7 @@ if [[ $host != linux-x64 && ! -e pipelang.host.json ]]; then
     "$cli" package bind-host --project-root "$root"
 fi
 "$cli" build "${flags[@]}" --project-root "$root" --project-entry Headless.pipe \
+    --resource-budget "$root/workflows/build/assets/compiler-budget.json" \
     --entry Headless.Application.Run --output "$out/pipetrack$suffix"
 if [[ $local_build == true ]]; then
     exit 0

@@ -67,4 +67,7 @@ cp "$app" isolated/
 )
 executable=$app
 source "$root/workflows/test/assets/scripts/project.sh"
-echo "Passed seven contracts on $target"
+source "$root/workflows/test/assets/scripts/editor.sh"
+source "$root/workflows/test/assets/scripts/piano-roll.sh"
+source "$root/workflows/test/assets/scripts/take.sh"
+echo "Passed ten contracts on $target"

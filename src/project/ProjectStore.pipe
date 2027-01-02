@@ -6,11 +6,18 @@ import Validation;
 import Bindings;
 import Replay;
 import Simulator;
+import ClipEditor;
+import PianoRoll;
+import TakeRecorder;
 
 public Enum ProjectOperation {
+    ApplyClips,
+    ApplyRoll,
     Autosave,
     Edit,
     Open,
+    PreviewRoll,
+    RecordTake,
     Recover,
     Redo,
     Relink,
@@ -24,6 +31,10 @@ public Enum ProjectOperation {
 public Class Store {
     public static Result<Project,string> Read(string path, CancellationToken token) {
         var bytes = try File.ReadBytes(path, 262144, token);
+        return Decode(bytes, token);
+    }
+
+    private static Result<Project,string> Decode(ByteBuffer bytes, CancellationToken token) {
         var limits = new JsonReadLimits { inputBytes = 262144, depth = 16, nodes = 131072 };
         var document = try ProjectDocumentJsonCodec.DecodeOwned(bytes, limits, true, token);
         var project = try SongFormat.ReadProject(document);
@@ -61,6 +72,10 @@ public Class Store {
         if (!Validation.Valid(song))
             return Result<Project,string>.Failure("Invalid edit");
 
+        return Result<Project,string>.Success(Append(project, song));
+    }
+
+    private static Project Append(Project project, Arrangement song) {
         var history = List<Arrangement>.Empty();
         var first = 0;
 
@@ -73,10 +88,77 @@ public Class Store {
         project.Revisions = history;
         project.Cursor = history.Count - 1;
 
-        return Result<Project,string>.Success(project);
+        return project;
+    }
+
+    private static Result<void,string> CheckBaseline(ByteBuffer baseline, CancellationToken token) {
+        var current = try File.ReadBytes("project.json", 262144, token);
+        if (current.DecodeUtf8() != baseline.DecodeUtf8())
+            return Result<void,string>.Failure("Project changed externally. Reload before applying edits.");
+
+        return Result<void,string>.Success();
+    }
+
+    private static Result<Arrangement,string> PrepareEdit(ProjectOperation command,
+        Arrangement active,
+        CancellationToken token) {
+        var limits = new JsonReadLimits { inputBytes = 32768 };
+        if (command == ProjectOperation.RecordTake) {
+            var capture = try File.ReadBytes("take.json", 65536, token);
+            var take = try NoteTakeJsonCodec.DecodeOwned(capture, new JsonReadLimits { inputBytes = 65536 }, true, token);
+
+            return TakeRecorder.Overdub(active, take, token);
+        }
+
+        if (command == ProjectOperation.ApplyClips) {
+            var input = try File.ReadBytes("changes.json", 32768, token);
+            var batch = try EditBatchJsonCodec.DecodeOwned(input, limits, true, token);
+
+            return ClipEditor.Apply(active, batch);
+        }
+
+        var request = try File.ReadBytes("gesture.json", 32768, token);
+        var inputGesture = try RollGestureInputJsonCodec.DecodeOwned(request, limits, true, token);
+        var gesture = try PianoRoll.Decode(inputGesture);
+
+        return PianoRoll.Preview(active, gesture, token);
+    }
+
+    private static Result<int,string> ApplyEdit(ProjectOperation command, CancellationToken token) {
+        var baseline = try File.ReadBytes("base.json", 262144, token);
+        var project = try Decode(baseline, token);
+        var active = project.Revisions.At(project.Cursor);
+        var edited = try PrepareEdit(command, active, token);
+        var after = try ArrangementDocumentJsonCodec.EncodeOwned(SongFormat.WriteArrangement(edited), 262144, false, token);
+
+        if (command == ProjectOperation.PreviewRoll) {
+            try CheckBaseline(baseline, token);
+            try File.WriteBytesAtomic("preview.json", after, 262144, token);
+
+            return Result<int,string>.Success(project.Cursor);
+        }
+
+        var before = try ArrangementDocumentJsonCodec.EncodeOwned(SongFormat.WriteArrangement(active), 262144, false, token);
+        try CheckBaseline(baseline, token);
+
+        if (before.DecodeUtf8() == after.DecodeUtf8())
+            return Result<int,string>.Success(project.Cursor);
+
+        project = Append(project, edited);
+        var output = try ProjectDocumentJsonCodec.EncodeOwned(SongFormat.WriteProject(project), 262144, false, token);
+        try CheckBaseline(baseline, token);
+        try File.WriteBytesAtomic("project.json", output, 262144, token);
+
+        return Result<int,string>.Success(project.Cursor);
     }
 
     private static Result<ProjectOperation,string> ParseOperation(string value) {
+        if (value == "apply-clips")
+            return Result<ProjectOperation,string>.Success(ProjectOperation.ApplyClips);
+
+        if (value == "apply-roll")
+            return Result<ProjectOperation,string>.Success(ProjectOperation.ApplyRoll);
+
         if (value == "autosave")
             return Result<ProjectOperation,string>.Success(ProjectOperation.Autosave);
 
@@ -85,6 +167,12 @@ public Class Store {
 
         if (value == "open")
             return Result<ProjectOperation,string>.Success(ProjectOperation.Open);
+
+        if (value == "preview-roll")
+            return Result<ProjectOperation,string>.Success(ProjectOperation.PreviewRoll);
+
+        if (value == "record-take")
+            return Result<ProjectOperation,string>.Success(ProjectOperation.RecordTake);
 
         if (value == "recover")
             return Result<ProjectOperation,string>.Success(ProjectOperation.Recover);
@@ -115,6 +203,10 @@ public Class Store {
 
     public static Result<int,string> Run(string value, CancellationToken token) {
         var command = try ParseOperation(value);
+
+        if (command == ProjectOperation.ApplyClips || command == ProjectOperation.PreviewRoll ||
+            command == ProjectOperation.ApplyRoll || command == ProjectOperation.RecordTake)
+            return ApplyEdit(command, token);
 
         var project = try Read("project.json", token);
         if (command == ProjectOperation.Trace)

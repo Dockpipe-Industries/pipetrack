@@ -7,8 +7,8 @@ routes:
     stories: [PT-002, PT-003, PT-004]
     read: [docs/agents/core/ownership.md, docs/agents/tasks/session.md, docs/architecture/transport.md, docs/architecture/rig.md]
   - task: arrangement-and-editing
-    stories: [PT-005, PT-006, PT-010]
-    read: [docs/agents/tasks/session.md, docs/agents/tasks/performance.md]
+    stories: [PT-005, PT-006, PT-010, PT-028]
+    read: [docs/agents/tasks/session.md, docs/agents/tasks/performance.md, docs/architecture/editor.md]
   - task: midi-voices-and-sync
     stories: [PT-007, PT-008, PT-009]
     read: [docs/agents/tasks/performance.md, docs/agents/tasks/session.md]
@@ -36,3 +36,6 @@ routes:
   - task: workflows-security-and-release
     stories: [PT-027]
     read: [docs/agents/core/validation.md, SECURITY.md, .github/workflows/ci.yml, .github/workflows/codeql.yml, .github/workflows/release.yml]
+  - task: song-version-control
+    stories: [PT-029, PT-030, PT-031, PT-032, PT-033, PT-034]
+    read: [docs/agents/core/ownership.md, docs/agents/tasks/session.md, docs/architecture/editor.md]
