@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "action": "move",
+  "clip_ids": [1, 3, 4],
+  "grid_ticks": 240,
+  "columns": 2,
+  "rows": -2
+}

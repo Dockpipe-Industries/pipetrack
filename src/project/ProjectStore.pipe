@@ -7,6 +7,8 @@ import Bindings;
 import Replay;
 import Simulator;
 import ClipEditor;
+import PianoRoll;
+import TakeRecorder;
 
 public Class Store {
     public static Result<Project,string> Read(string path, CancellationToken token) {
@@ -68,15 +70,37 @@ public Class Store {
         return Result<void,string>.Success();
     }
 
-    private static Result<int,string> ApplyClips(CancellationToken token) {
+    private static Result<Arrangement,string> PrepareEdit(string command, Arrangement active, CancellationToken token) {
+        var limits = new JsonReadLimits { inputBytes = 32768 };
+        if (command == "record-take") {
+            var capture = try File.ReadBytes("take.json", 65536, token);
+            var take = try NoteTakeJsonCodec.DecodeOwned(capture, new JsonReadLimits { inputBytes = 65536 }, true, token);
+            return TakeRecorder.Overdub(active, take, token);
+        }
+        if (command == "apply-clips") {
+            var input = try File.ReadBytes("changes.json", 32768, token);
+            var batch = try EditBatchJsonCodec.DecodeOwned(input, limits, true, token);
+            return ClipEditor.Apply(active, batch);
+        }
+
+        var request = try File.ReadBytes("gesture.json", 32768, token);
+        var gesture = try RollGestureJsonCodec.DecodeOwned(request, limits, true, token);
+        return PianoRoll.Preview(active, gesture, token);
+    }
+
+    private static Result<int,string> ApplyEdit(string command, CancellationToken token) {
         var baseline = try File.ReadBytes("base.json", 262144, token);
         var project = try Decode(baseline, token);
-        var input = try File.ReadBytes("changes.json", 32768, token);
-        var batch = try EditBatchJsonCodec.DecodeOwned(input, new JsonReadLimits { inputBytes = 32768 }, true, token);
         var active = project.Revisions.At(project.Cursor);
-        var edited = try ClipEditor.Apply(active, batch);
-        var before = try ArrangementJsonCodec.EncodeOwned(active, 262144, false, token);
+        var edited = try PrepareEdit(command, active, token);
         var after = try ArrangementJsonCodec.EncodeOwned(edited, 262144, false, token);
+        if (command == "preview-roll") {
+            try CheckBaseline(baseline, token);
+            try File.WriteBytesAtomic("preview.json", after, 262144, token);
+            return Result<int,string>.Success(project.Cursor);
+        }
+
+        var before = try ArrangementJsonCodec.EncodeOwned(active, 262144, false, token);
         try CheckBaseline(baseline, token);
         if (before.DecodeUtf8() == after.DecodeUtf8())
             return Result<int,string>.Success(project.Cursor);
@@ -89,8 +113,8 @@ public Class Store {
     }
 
     public static Result<int,string> Run(string command, CancellationToken token) {
-        if (command == "apply-clips")
-            return ApplyClips(token);
+        if (command == "apply-clips" || command == "preview-roll" || command == "apply-roll" || command == "record-take")
+            return ApplyEdit(command, token);
         var project = try Read("project.json", token);
         if (command == "trace")
             return Simulator.Run(project, token);

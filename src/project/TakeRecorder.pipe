@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: Apache-2.0
+module TakeRecorder;
+import PipeLang.Json;
+import Song;
+import Validation;
+
+public Record NoteEdge {
+    public int ClipId;
+    public int Tick;
+    public int Note;
+    public bool On;
+}
+
+public json(snake_case) Record NoteTake {
+    public int Version;
+    public int TrackId;
+    public int StartTick;
+    public List<NoteEdge> Events;
+}
+
+public Class TakeRecorder {
+    // Normalize a finished take off the audio thread. Preserve attack order
+    // even when two instances of the same pitch release in reverse order.
+    public static Result<Arrangement,string> Overdub(Arrangement song, NoteTake take, CancellationToken token) {
+        if (take.Version != 1 || take.StartTick < 0 || take.StartTick >= 100000000)
+            return Result<Arrangement,string>.Failure("Invalid take header");
+        if (take.Events.Count < 2 || take.Events.Count > (256 - song.Clips.Count) * 2)
+            return Result<Arrangement,string>.Failure("Empty or oversized take");
+
+        var starts = Dictionary<int,NoteEdge>.Empty();
+        var lengths = Dictionary<int,int>.Empty();
+        int previous = 0;
+        foreach (var edge in take.Events) {
+            if (token.IsCancellationRequested)
+                return Result<Arrangement,string>.Cancelled();
+            if (edge.Tick < previous || edge.Tick > 100000000 - take.StartTick)
+                return Result<Arrangement,string>.Failure("Invalid take time");
+            previous = edge.Tick;
+            if (edge.On) {
+                if (starts.ContainsKey(edge.ClipId))
+                    return Result<Arrangement,string>.Failure("Repeated note attack");
+                starts.Add(edge.ClipId, edge);
+            } else {
+                if (!starts.ContainsKey(edge.ClipId) || lengths.ContainsKey(edge.ClipId))
+                    return Result<Arrangement,string>.Failure("Unmatched note release");
+                var start = starts.At(edge.ClipId);
+                if (start.Note != edge.Note || edge.Tick <= start.Tick)
+                    return Result<Arrangement,string>.Failure("Incorrect pitch or empty note");
+                lengths.Add(edge.ClipId, edge.Tick - start.Tick);
+            }
+        }
+
+        var clips = List<Clip>.Empty();
+        foreach (var existing in song.Clips)
+            clips.Add(existing);
+        foreach (var attack in take.Events) {
+            if (!attack.On)
+                continue;
+            if (!lengths.ContainsKey(attack.ClipId))
+                return Result<Arrangement,string>.Failure("Unreleased note");
+            clips.Add(new Clip {
+                Id = attack.ClipId,
+                TrackId = take.TrackId,
+                Tick = take.StartTick + attack.Tick,
+                Duration = lengths.At(attack.ClipId),
+                Note = attack.Note,
+                Asset = 0
+            });
+        }
+
+        var result = new Arrangement {
+            Tracks = song.Tracks,
+            Clips = clips,
+            Tempos = song.Tempos,
+            Meters = song.Meters,
+            AutomationPoints = song.AutomationPoints
+        };
+        if (!Validation.Valid(result))
+            return Result<Arrangement,string>.Failure("Invalid take destination, pitch or clip identity");
+        return Result<Arrangement,string>.Success(result);
+    }
+}

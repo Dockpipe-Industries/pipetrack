@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: Apache-2.0
+module PianoRollCanvas;
+import PianoRoll;
+import PipeLang.Json;
+import Song;
+import PipeKit.Controls;
+
+public Class Checks {
+    public static Result<void,string> Run(Array<string> args, CancellationToken token) {
+        var columns = new CanvasAxis();
+        var rows = new CanvasAxis();
+        if (!columns.Configure(1000, 16, 800) || !rows.Configure(128, 12, 288))
+            return Result<void,string>.Failure("roll viewport");
+        rows.ScrollTo(720);
+        var drag = new CanvasGesture();
+        if (!drag.Begin(7, columns.Hit(0), rows.Hit(84), false))
+            return Result<void,string>.Failure("start");
+        if (drag.Move(8, 1, 1) || !drag.Move(7, columns.Hit(32), rows.Hit(60)))
+            return Result<void,string>.Failure("capture");
+        var ids = List<int>.Empty();
+        ids.Add(1);
+        var edit = new RollGesture {
+            Version = 1, Action = "move", ClipIds = ids, GridTicks = 240,
+            Columns = drag.ColumnsMoved(), Rows = drag.RowsMoved()
+        };
+        var bytes = try File.ReadBytes("project.json", 262144, token);
+        var project = try ProjectJsonCodec.DecodeOwned(bytes, new JsonReadLimits { inputBytes = 262144 }, true, token);
+        var song = project.Revisions.At(0);
+        var preview = try PianoRoll.Preview(song, edit, token);
+        if (preview.Clips.At(0).Tick != 480 || preview.Clips.At(0).Note != 62)
+            return Result<void,string>.Failure("drag delta");
+        if (!drag.End(7) || song.Clips.At(0).Note != 60)
+            return Result<void,string>.Failure("preview mutated source");
+        return Result<void,string>.Success();
+    }
+}
