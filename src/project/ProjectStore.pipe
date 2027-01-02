@@ -4,6 +4,7 @@ import PipeLang.Json;
 import Song;
 import Validation;
 import Bindings;
+import Replay;
 
 public Enum ProjectOperation {
     Autosave,
@@ -12,6 +13,7 @@ public Enum ProjectOperation {
     Recover,
     Redo,
     Relink,
+    Replay,
     Resolve,
     Save,
     Undo
@@ -91,6 +93,9 @@ public Class Store {
         if (value == "relink")
             return Result<ProjectOperation,string>.Success(ProjectOperation.Relink);
 
+        if (value == "replay")
+            return Result<ProjectOperation,string>.Success(ProjectOperation.Replay);
+
         if (value == "resolve")
             return Result<ProjectOperation,string>.Success(ProjectOperation.Resolve);
 
@@ -107,6 +112,8 @@ public Class Store {
         var command = try ParseOperation(value);
 
         var project = try Read("project.json", token);
+        if (command == ProjectOperation.Replay)
+            return Replay.Run(project.Revisions.At(project.Cursor), token);
         if (command == ProjectOperation.Relink || command == ProjectOperation.Resolve)
             return Bindings.Resolve(project, command == ProjectOperation.Relink, token);
         if (command == ProjectOperation.Open)

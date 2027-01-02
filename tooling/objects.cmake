@@ -26,6 +26,8 @@ function(fetch_sdk target compiler_only)
 endfunction()
 
 set(contract_root "${root}/bin/session-contract")
+file(COPY "${root}/src/transport" "${root}/src/project/Song.pipe" "${root}/tests/TransportContract.pipe"
+     DESTINATION "${contract_root}/src")
 file(COPY "${root}/src/engine" "${root}/src/session" "${root}/tests/SessionContract.pipe"
      DESTINATION "${contract_root}/src")
 function(build_target target)
@@ -50,6 +52,11 @@ function(build_target target)
         --project-entry SessionContract.pipe --entry SessionContract.Contract.Run
         --target "${target}" --llc "${session_llc}"
         --output "${objects}/${target}/contract${extension}" COMMAND_ERROR_IS_FATAL ANY)
+    execute_process(COMMAND "${compiler}" --runtime --project-root "${contract_root}"
+        --source-libraries "${cache}/references.json"
+        --project-entry TransportContract.pipe --entry TransportContract.Contract.Run
+        --target "${target}" --llc "${session_llc}"
+        --output "${objects}/${target}/transport${extension}" COMMAND_ERROR_IS_FATAL ANY)
 endfunction()
 
 function(build_group lock_name)

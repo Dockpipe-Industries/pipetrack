@@ -57,3 +57,7 @@ add_test(NAME offline-session COMMAND "${CMAKE_COMMAND}" "-DAPP=${session_path}"
     -P "${CMAKE_SOURCE_DIR}/tests/Headless.cmake")
 add_test(NAME project-roundtrip COMMAND "${CMAKE_COMMAND}" "-DAPP=${session_path}"
     -P "${CMAKE_SOURCE_DIR}/tests/Project.cmake")
+link_pipelang(transport-contract transport)
+add_test(NAME transport-lifecycle COMMAND "${transport_path}")
+add_test(NAME transport-overflow COMMAND "${transport_path}" --burst)
+add_test(NAME transport-load COMMAND "${transport_path}" --load)

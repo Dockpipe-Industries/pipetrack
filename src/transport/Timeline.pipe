@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: Apache-2.0
+module Timeline;
+import Song;
+import Timebase;
+
+public Record Edge {
+    public int Frame;
+    public int ClipId;
+    public int Slot;
+    public bool On;
+}
+
+public Class Timeline {
+    private Array<Edge> edges = Array<Edge>.Create(512, new Edge {});
+    private int count = 0;
+
+    private pure bool Before(Edge left, Edge right) {
+        if (left.Frame != right.Frame)
+            return left.Frame < right.Frame;
+        if (left.On != right.On)
+            return !left.On;
+
+        return left.ClipId < right.ClipId;
+    }
+
+    private void Swap(int left, int right) {
+        var saved = edges.At(left);
+        edges.Set(left, edges.At(right));
+        edges.Set(right, saved);
+    }
+
+    private void Sift(int root, int size) {
+        var index = root;
+        while (index * 2 + 1 < size) {
+            var child = index * 2 + 1;
+            if (child + 1 < size && Before(edges.At(child), edges.At(child + 1)))
+                child = child + 1;
+            if (!Before(edges.At(index), edges.At(child)))
+                return;
+
+            Swap(index, child);
+            index = child;
+        }
+    }
+
+    // Heap sort during preparation bounds work even for a reverse-ordered clip list.
+    private void Sort() {
+        for (int root = count / 2 - 1; root >= 0; root = root - 1)
+            Sift(root, count);
+
+        for (int last = count - 1; last > 0; last = last - 1) {
+            Swap(0, last);
+            Sift(0, last);
+        }
+    }
+
+    public bool Prepare(Arrangement song, int rate) {
+        count = 0;
+        if (song.Clips.Count > 256 || rate < 8000 || rate > 192000)
+            return false;
+
+        var size = song.Clips.Count;
+        for (int slot = 0; slot < size; slot = slot + 1) {
+            var clip = song.Clips.At(slot);
+            var start = Timebase.Sample(song.Tempos, clip.Tick, rate);
+            var finish = Timebase.Sample(song.Tempos, clip.Tick + clip.Duration, rate);
+
+            if (start < 0 || finish <= start)
+                return false;
+
+            edges.Set(slot, new Edge { Frame = start, ClipId = clip.Id, Slot = slot, On = true });
+            edges.Set(slot + size, new Edge { Frame = finish, ClipId = clip.Id, Slot = slot, On = false });
+        }
+
+        count = size * 2;
+        for (int index = 1; index < count; index = index + 1) {
+            if (Before(edges.At(index), edges.At(index - 1))) {
+                Sort();
+                break;
+            }
+        }
+
+        return true;
+    }
+
+    public pure int Count() => count;
+    public pure Edge At(int index) => edges.At(index);
+}

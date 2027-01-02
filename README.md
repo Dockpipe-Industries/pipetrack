@@ -96,6 +96,7 @@ uses the current directory as a project workspace. Keep one writer per project.
 
 | Operation after `--project` | Behavior |
 | --- | --- |
+| `replay` | Simulate the selected revision at 48 kHz and print matched note releases. See [transport](docs/architecture/transport.md). |
 | `save` | Atomically rewrite project.json, migrating a v1 one-based cursor to v2 zero-based. |
 | `edit` | Read a complete arrangement from edit.json, truncate redo history and commit. |
 | `undo`, `redo` | Move and save the cursor. Reject moves past either end. |
