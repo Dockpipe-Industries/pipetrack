@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: Apache-2.0
+module Signals;
+import RigModel;
+
+public Class Signals {
+    public static pure int Observed(Device device, int frame) {
+        return frame + device.Latency + frame * device.DriftPpm / 1000000;
+    }
+
+    // A4 = 440 Hz. Fixed-point exponentiation uses the ratio for one cent.
+    public static pure int Frequency(int cents) {
+        var distance = cents - 6900;
+        var frequency = 440000000;
+
+        while (distance >= 1200) {
+            frequency = frequency * 2;
+            distance = distance - 1200;
+        }
+
+        while (distance < 0) {
+            frequency = frequency / 2;
+            distance = distance + 1200;
+        }
+        // Keep the numerator within signed 64 bits even at MIDI 127 plus an octave.
+        var ratio = 1000577790;
+        var multiplier = 1000000000;
+
+        while (distance > 0) {
+            if (distance % 2 == 1)
+                multiplier = multiplier * ratio / 1000000000;
+            distance = distance / 2;
+
+            if (distance > 0)
+                ratio = ratio * ratio / 1000000000;
+        }
+
+        return (frequency * (multiplier / 10) / 100000000 + 500) / 1000;
+    }
+
+    // One-pole PWM smoothing. Each 48 kHz sample retains 99% of the error.
+    public static pure int Filter(int previous, int target, int frames) {
+        var weight = 1000000;
+        var factor = 990000;
+        var remaining = frames;
+
+        while (remaining > 0) {
+            if (remaining % 2 == 1)
+                weight = weight * factor / 1000000;
+            remaining = remaining / 2;
+            factor = factor * factor / 1000000;
+        }
+
+        return target + (previous - target) * weight / 1000000;
+    }
+
+    // Quantize the ideal 0–5 V signal through a 12-bit simulated ADC.
+    public static pure int Readback(int millivolts) {
+        var code = (millivolts * 4095 + 2500) / 5000;
+        return (code * 5000 + 2047) / 4095;
+    }
+}

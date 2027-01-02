@@ -1,16 +1,15 @@
 # Reproduce a change
 
-Use an isolated checkout. Check the root README for prerequisites. The object
-workflow consumes the pinned PipeLang Linux x64 SDK and LLVM 18 on Ubuntu
-24.04 x64. Other targets receive these objects for native linking and tests.
-Use a fresh absolute output directory for the locked DockPipe bootstrap.
+Use an isolated checkout. See the root README for prerequisites. Build on Linux
+x64 or ARM64 or an Apple Silicon Mac. Set up the locked coordinator in a fresh
+absolute directory. Supply ARCHIVE for a cached download.
 
 ```sh
 set -eu
-cmake -DOUTPUT_DIRECTORY="$PWD/bin/coordinator" -P tooling/bootstrap-dockpipe.cmake
+bash tooling/bootstrap-dockpipe.sh "$PWD/bin/coordinator"
 export DOCKPIPE_BIN="$PWD/bin/coordinator/dockpipe"
 "$DOCKPIPE_BIN" --version
-for stage in objects build check test release; do
+for stage in build check test release rig; do
     "$DOCKPIPE_BIN" --workflow-file "workflows/$stage/config.yml"
 done
 export PATH="$PWD/bin/candidate/bin:$PATH"
@@ -19,6 +18,13 @@ pipetrack-pitch
 "$DOCKPIPE_BIN" package compile workflows --workdir "$PWD" --from "$PWD/packages/pipetrack/workflows" --force
 "$DOCKPIPE_BIN" --workflow-file packages/pipetrack/workflows/pipetrack.pitch/config.yml
 ```
+
+For Windows use `build-windows-x64` or `build-windows-arm64` on Linux x64 with xz.
+For Intel Mac use `build-macos-x64` on Apple Silicon. Transfer the resulting
+`bin/<target>.tar.gz` to the same path on the target checkout. Bootstrap the
+coordinator there and run check, test, release and rig as above. Windows uses
+Git Bash, PowerShell 7, jq and the built-in Windows tar. The release workflow stages `bin/candidate` and produces
+`bin/pipetrack.tar.gz`. Only the app and pitch probe ship as executables.
 
 For guide-only changes run the check stage directly. Keep the index in its
 existing three-line route format. Give each PT code one primary route and

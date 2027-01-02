@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: Apache-2.0
+module RigTrace;
+import RigModel;
+
+public Class Trace {
+    private List<LedgerEvent> rows = List<LedgerEvent>.Empty();
+    private int capacity;
+    private bool overflow = false;
+
+    public Trace(int limit) {
+        capacity = limit;
+    }
+
+    private static string EventKindName(EventKind value) {
+        switch (value) {
+            case EventKind.On:
+                return "on";
+            case EventKind.Off:
+                return "off";
+            case EventKind.Control:
+                return "control";
+            case EventKind.Retune:
+                return "retune";
+            case EventKind.Reset:
+                return "reset";
+            case EventKind.Remove:
+                return "remove";
+        }
+    }
+
+    private static string EventReasonName(EventReason value) {
+        switch (value) {
+            case EventReason.Delivered:
+                return "delivered";
+            case EventReason.CvRange:
+                return "cv-range";
+            case EventReason.Lost:
+                return "lost";
+            case EventReason.VoiceLimit:
+                return "voice-limit";
+            case EventReason.NoOwner:
+                return "no-owner";
+            case EventReason.Pwm:
+                return "pwm";
+            case EventReason.UnsupportedControl:
+                return "unsupported-control";
+            case EventReason.PitchBend:
+                return "pitch-bend";
+            case EventReason.Offline:
+                return "offline";
+            case EventReason.Unmapped:
+                return "unmapped";
+            case EventReason.Panic:
+                return "panic";
+            case EventReason.Reset:
+                return "reset";
+            case EventReason.Remove:
+                return "remove";
+        }
+    }
+
+    public void Append(Event row) {
+        if (rows.Count >= capacity) {
+            overflow = true;
+            return;
+        }
+
+        rows.Add(new LedgerEvent {
+            Kind = EventKindName(row.Kind),
+            Clip = row.Clip,
+            Track = row.Track,
+            Route = row.Route,
+            Channel = row.Channel,
+            Tick = row.Tick,
+            Duration = row.Duration,
+            Note = row.Note,
+            Parameter = row.Parameter,
+            Change = row.Change,
+            Value = row.Value,
+            Scheduled = row.Scheduled,
+            Observed = row.Observed,
+            Reason = EventReasonName(row.Reason),
+            Voice = row.Voice,
+            Bend = row.Bend,
+            MilliHz = row.MilliHz,
+            ReadbackMv = row.ReadbackMv,
+            Gate = row.Gate,
+            ReturnFrame = row.ReturnFrame,
+            ReturnSample = row.ReturnSample
+        });
+    }
+
+    public pure Ledger Snapshot(int id, int revision) {
+        return new Ledger {
+            Project = id,
+            Revision = revision,
+            SampleRate = 48000,
+            Overflow = overflow,
+            Events = rows
+        };
+    }
+}

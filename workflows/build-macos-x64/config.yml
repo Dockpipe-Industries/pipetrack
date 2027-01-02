@@ -1,0 +1,8 @@
+name: build-macos-x64
+docker_preflight: false
+vault: none
+steps:
+  - id: compile
+    kind: host
+    cwd: repo
+    cmd: bash workflows/build/assets/scripts/build.sh macos-x64

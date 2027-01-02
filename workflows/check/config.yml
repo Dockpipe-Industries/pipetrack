@@ -5,8 +5,8 @@ steps:
   - id: pins
     kind: host
     cwd: repo
-    cmd: cmake -P workflows/check/assets/scripts/verify.cmake
+    cmd: bash workflows/check/assets/scripts/verify.sh
   - id: guides
     kind: host
     cwd: repo
-    cmd: cmake -P workflows/check/assets/scripts/guides.cmake
+    cmd: bash workflows/check/assets/scripts/guides.sh

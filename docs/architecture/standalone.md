@@ -24,14 +24,12 @@ currently invokes only the pitch check.
 
 ## Evidence and dependencies
 
-The [SDK release](https://github.com/Dockpipe-Industries/pipelang/releases/tag/sdk-dev-d84947c3e500781827c352eceb6e58e07102c58c)
-is pinned for Linux and macOS in [sdk.json](../../tooling/sdk.json). Windows uses
-[the matching compiler and runtimes](../../tooling/windows-sdk.json) from
-[the package SDK](https://github.com/Dockpipe-Industries/pipelang/releases/tag/sdk-dev-8fcbea2123c8e4a95fd9980051dfc0c9b06dc0f8)
-for native file reads and atomic writes. That release omits Intel Mac. The Linux
-object workflow verifies each archive before extracting its runtime. The
-bundled source libraries at this revision are Documentation, Json, Native,
-Networking, Processes, Testing and Tls, each at 0.1.0. The independent
+The [SDK release](https://github.com/Dockpipe-Industries/pipelang/releases/tag/sdk-dev-e25c0648d9012563111c68e0df4329826d5862bb)
+supplies the compiler and five runtimes. The [archive pins](../../workflows/build/assets/scripts/sdk.sh)
+retain the [Intel Mac runtime](https://github.com/Dockpipe-Industries/pipelang/releases/tag/sdk-dev-d84947c3e500781827c352eceb6e58e07102c58c)
+because the newer release omits that archive. Require the native Intel Mac CI
+run before relying on this pairing. The direct Linux x64 build and the cross-target
+object workflow use the same managed JSON import. The independent
 [package catalog](https://github.com/Dockpipe-Industries/pipelang-packages/tree/51bae1c7e256b059268d17a113a1c03c78bcc8ea/packages)
 has a storage project. No published music or board package was identified
 there. The following gaps are acceptance tests for upstream work, not APIs
@@ -58,10 +56,12 @@ and command-line tests. Check each job independently. The dev PR matrix omits
 Intel Mac. Use the full candidate workflow for that target. None of these jobs
 certifies hardware timing, UI rendering or actual MIDI/audio I/O.
 
-DockPipe coordinates development only. CMake, LLVM 18 and the compiler are
-build inputs. Windows links the SDK runtime with checksum-pinned LLVM-MinGW
-UCRT 20260616. Linux x64 uses the system loader, libc, libstdc++, libgcc_s and
-libm. Inspect the staged binary with `ldd bin/candidate/bin/pipetrack`. To
-repeat the isolation check, copy only that executable to an empty directory
-in a network-disabled Ubuntu 24.04 environment with libstdc++ installed.
-Run `env -i PATH= ./pipetrack` and expect 1 on stdout and exit status 0.
+DockPipe coordinates development only. PipeLang links the application and
+both PipeLang test executables with the selected target runtime. The pitch
+contract uses a separate scalar object and C++ ABI caller. The Windows
+cross-build uses checksum-pinned LLVM-MinGW UCRT 20260616. macOS builds use
+the Apple Silicon host SDK and Xcode with the target's runtime. The Intel SDK requires macOS 26.0. Apple Silicon targets
+macOS 11.0. The scalar ABI probe uses Homebrew llvm@20 on macOS. Linux builds
+use LLVM 18 and the system static link inputs. The test workflow runs the
+app in a fresh directory with an empty PATH. Run `env -i PATH= ./pipetrack`
+there and expect 1 on stdout and exit status 0.

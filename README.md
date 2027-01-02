@@ -23,22 +23,16 @@ across monophonic and polyphonic destinations with deterministic offline replay.
 
 ## Build and run
 
-On Ubuntu 24.04 x64 install CMake, LLVM 18 and a C++ compiler. From the checkout
-root, generate native objects with the locked PipeLang SDK and run the contract.
+DockPipe runs the [build workflow](workflows/build/config.yml). It stages checked
+link inputs and runs `pipelang build` for the app and both PipeLang contracts.
+See [the commands below](#dockpipe) and [platform validation](docs/agents/core/validation.md).
+The standalone executable runs independently of the coordinator.
 
-```sh
-cmake -P tooling/objects.cmake
-cmake -S . -B bin/build -DCMAKE_BUILD_TYPE=Release
-cmake --build bin/build --config Release
-ctest --test-dir bin/build -C Release --output-on-failure
-cmake --install bin/build --config Release --prefix bin/candidate
-bin/candidate/bin/pipetrack
-bin/candidate/bin/pipetrack-pitch
-```
-
-The generator checks the pinned SDK archives for all six target runtimes. CI links the resulting
-objects and runs the C++ contract harness on each target OS and architecture.
-The standalone executable has no DockPipe runtime dependency.
+The [project manifest](pipelang.json) imports PipeLang.Json from the SDK.
+There are currently no external packages in the lock. For a locked package,
+use [PipeLang local development](https://github.com/Dockpipe-Industries/pipelang/blob/e25c0648d9012563111c68e0df4329826d5862bb/tooling/packages/README.md#develop-against-a-local-package)
+and invoke `bash workflows/build/assets/scripts/build.sh --local`. That build
+writes to `.pipelang/local/bin/pipetrack`. Keep host bindings and overrides untracked.
 
 ## Desktop integration roadmap
 
@@ -64,14 +58,19 @@ below only exercises the pitch contract. It does not register a desktop UI.
 
 ## DockPipe
 
-Install the locked coordinator into a fresh directory, then run the same stages.
+Run from the repository root on Ubuntu 24.04 x64 or ARM64, or on Apple Silicon.
+Install Bash, jq, curl and tar. Linux builds also need LLVM 18, binutils and g++.
+macOS builds use Xcode and Homebrew llvm@20 for the scalar ABI probe. The bootstrap verifies the locked coordinator before
+any workflow runs. Skip bootstrap if you already have that version installed.
 
 ```sh
-cmake -DOUTPUT_DIRECTORY="$PWD/bin/dockpipe" -P tooling/bootstrap-dockpipe.cmake
-export DOCKPIPE_BIN="$PWD/bin/dockpipe/dockpipe"
-for stage in objects build check test release; do
-    "$DOCKPIPE_BIN" --workflow-file "workflows/$stage/config.yml" || exit 1
+set -eu
+bash tooling/bootstrap-dockpipe.sh "$PWD/bin/coordinator"
+export DOCKPIPE_BIN="$PWD/bin/coordinator/dockpipe"
+for stage in build check test release rig; do
+    "$DOCKPIPE_BIN" --workflow-file "workflows/$stage/config.yml"
 done
+bin/candidate/bin/pipetrack
 export PATH="$PWD/bin/candidate/bin:$PATH"
 "$DOCKPIPE_BIN" --workflow-file packages/pipetrack/workflows/pipetrack.pitch/config.yml
 ```

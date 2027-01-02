@@ -3,3 +3,5 @@
 /packages/workflows/
 /packages/resolvers/
 /.pipelang/
+pipelang.local.json
+pipelang.host.json

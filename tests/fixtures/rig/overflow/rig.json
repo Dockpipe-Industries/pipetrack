@@ -1,0 +1,17 @@
+{
+  "devices": [
+    {
+      "route": 1,
+      "channel": 1,
+      "voices": 1,
+      "cv": false,
+      "latency": 4,
+      "drift_ppm": 0,
+      "loopback": 48,
+      "drop_on": 0,
+      "drop_off": 0
+    }
+  ],
+  "faults": [],
+  "capacity": 1
+}

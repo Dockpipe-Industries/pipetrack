@@ -2,10 +2,10 @@ schema: 1
 routes:
   - task: architecture-and-dependencies
     stories: [PT-001]
-    read: [docs/agents/core/ownership.md, docs/architecture/standalone.md, tooling/sdk.json, tooling/windows-sdk.json, README.md]
+    read: [docs/agents/core/ownership.md, docs/architecture/standalone.md, pipelang.json, workflows/build/assets/scripts/sdk.sh, README.md]
   - task: session-and-transport
     stories: [PT-002, PT-003, PT-004]
-    read: [docs/agents/core/ownership.md, docs/agents/tasks/session.md, docs/architecture/transport.md]
+    read: [docs/agents/core/ownership.md, docs/agents/tasks/session.md, docs/architecture/transport.md, docs/architecture/rig.md]
   - task: arrangement-and-editing
     stories: [PT-005, PT-006, PT-010]
     read: [docs/agents/tasks/session.md, docs/agents/tasks/performance.md]

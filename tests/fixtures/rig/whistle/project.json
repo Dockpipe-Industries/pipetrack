@@ -1,0 +1,96 @@
+{
+  "version": 2,
+  "id": 42,
+  "cursor": 0,
+  "revisions": [
+    {
+      "tracks": [
+        {
+          "id": 1,
+          "profile": 1,
+          "route": 1,
+          "script": 0
+        },
+        {
+          "id": 2,
+          "profile": 2,
+          "route": 2,
+          "script": 0
+        }
+      ],
+      "clips": [
+        {
+          "id": 1,
+          "track_id": 2,
+          "tick": 0,
+          "duration": 15360,
+          "note": 81,
+          "asset": 0
+        }
+      ],
+      "tempos": [
+        {
+          "tick": 0,
+          "micros_per_beat": 500000
+        }
+      ],
+      "meters": [
+        {
+          "tick": 0,
+          "beats": 4,
+          "unit": 4
+        }
+      ],
+      "automation_points": [
+        {
+          "track_id": 2,
+          "parameter": 74,
+          "tick": 0,
+          "value": 16
+        },
+        {
+          "track_id": 2,
+          "parameter": 74,
+          "tick": 4,
+          "value": 32
+        },
+        {
+          "track_id": 2,
+          "parameter": 128,
+          "tick": 960,
+          "value": 200
+        },
+        {
+          "track_id": 2,
+          "parameter": 128,
+          "tick": 1920,
+          "value": 0
+        },
+        {
+          "track_id": 2,
+          "parameter": 74,
+          "tick": 3840,
+          "value": 64
+        },
+        {
+          "track_id": 2,
+          "parameter": 74,
+          "tick": 7680,
+          "value": 96
+        },
+        {
+          "track_id": 2,
+          "parameter": 74,
+          "tick": 11520,
+          "value": 127
+        },
+        {
+          "track_id": 2,
+          "parameter": 74,
+          "tick": 15360,
+          "value": 0
+        }
+      ]
+    }
+  ]
+}

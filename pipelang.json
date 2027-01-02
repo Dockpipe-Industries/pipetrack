@@ -1,0 +1,25 @@
+{
+  "protocol": "pipelang.packages.v1",
+  "package": {
+    "name": "PipeTrack",
+    "version": "0.1.0",
+    "description": "PipeTrack",
+    "authors": [
+      "PipeTrack contributors"
+    ],
+    "license": "Apache-2.0",
+    "repository": "https://github.com/Dockpipe-Industries/pipetrack",
+    "homepage": "https://github.com/Dockpipe-Industries/pipetrack",
+    "keywords": [],
+    "readme": "README.md"
+  },
+  "registry": "pipelang-production",
+  "sdk_sha256": "b9fb9e1f36b1ed4f991fc5232aa090bd919f7ee39ef982ed26d89bbd269a8927",
+  "dependencies": [],
+  "publishers": [],
+  "sdk_imports": {
+    "libraries": [
+      "PipeLang.Json"
+    ]
+  }
+}
