@@ -13,6 +13,7 @@ public Class Validation {
                 return false;
             if (track.Route < 0 || track.Profile < 0 || track.Script < 0)
                 return false;
+
             tracks.Add(track.Id);
         }
 
@@ -24,6 +25,7 @@ public Class Validation {
                 return false;
             if (clip.Asset < 0 || clip.Note < 0 || clip.Note > 127)
                 return false;
+
             clips.Add(clip.Id);
         }
 
@@ -41,6 +43,7 @@ public Class Validation {
         foreach (var tempo in song.Tempos) {
             if (tempo.Tick <= previous || tempo.Tick > 100000000 || tempo.MicrosPerBeat < 100000 || tempo.MicrosPerBeat > 3000000)
                 return false;
+
             previous = tempo.Tick;
         }
 
@@ -50,8 +53,10 @@ public Class Validation {
                 return false;
             if (meter.Unit != 1 && meter.Unit != 2 && meter.Unit != 4 && meter.Unit != 8 && meter.Unit != 16)
                 return false;
+
             previous = meter.Tick;
         }
+
         return true;
     }
 }

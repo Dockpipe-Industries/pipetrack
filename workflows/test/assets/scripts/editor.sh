@@ -3,8 +3,15 @@
 mkdir editor
 cd editor
 cp "$root/tests/fixtures/rig/whistle/"{project,rig}.json .
-cp "$root/tests/fixtures/editor/changes.json" .
 cp project.json base.json
+
+# Reject the whole batch when the last command is unknown.
+jq '.changes[-1].action = "transpose"' "$root/tests/fixtures/editor/changes.json" >changes.json
+run apply-clips reject
+[[ $error == *"Unknown clip action"* ]]
+cmp base.json project.json
+
+cp "$root/tests/fixtures/editor/changes.json" .
 run apply-clips 1
 jq -e '
     .cursor == 1 and (.revisions | length) == 2 and

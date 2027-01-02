@@ -12,6 +12,7 @@ public Class Simulator {
     private static bool Valid(Rig rig, Arrangement song) {
         if (rig.Capacity < 1 || rig.Capacity > 128 || rig.Devices.Count > 8 || rig.Faults.Count > 64)
             return false;
+
         var routes = HashSet<int>.Empty();
         foreach (var device in rig.Devices) {
             if (device.Route <= 0 || routes.Contains(device.Route) || device.Channel < 1 || device.Channel > 16)
@@ -22,22 +23,26 @@ public Class Simulator {
                 return false;
             if (device.DropOn < 0 || device.DropOff < 0)
                 return false;
+
             routes.Add(device.Route);
         }
+
         var last = 0;
         foreach (var fault in rig.Faults) {
             if (!routes.Contains(fault.Route) || fault.Tick < last || fault.Tick > 100000000)
                 return false;
-            if (fault.Action != "reset" && fault.Action != "remove")
-                return false;
+
             last = fault.Tick;
         }
+
         last = 0;
         foreach (var point in song.AutomationPoints) {
             if (point.Tick < last)
                 return false;
+
             last = point.Tick;
         }
+
         return true;
     }
 
@@ -46,13 +51,33 @@ public Class Simulator {
         var rig = try RigJsonCodec.DecodeOwned(input, new JsonReadLimits { inputBytes = 65536 }, true, token);
         var song = project.Revisions.At(project.Cursor);
         var timeline = new Timeline();
+
         if (!Valid(rig, song) || !timeline.Prepare(song, 48000))
             return Result<int,string>.Failure("Invalid rig or event order");
 
+        var faults = List<Event>.Empty();
+        foreach (var fault in rig.Faults) {
+            var scheduled = new Event {
+                Tick = fault.Tick,
+                Route = fault.Route
+            };
+
+            if (fault.Action == "reset")
+                scheduled.Kind = EventKind.Reset;
+            else if (fault.Action == "remove")
+                scheduled.Kind = EventKind.Remove;
+            else
+                return Result<int,string>.Failure("Invalid rig or event order");
+
+            faults.Add(scheduled);
+        }
+
         var trace = new Trace(rig.Capacity);
         var ports = Dictionary<int,Endpoint>.Empty();
+
         foreach (var device in rig.Devices)
             ports.Add(device.Route, new Endpoint(device));
+
         var routes = Dictionary<int,int>.Empty();
         foreach (var track in song.Tracks)
             routes.Add(track.Id, track.Route);
@@ -62,50 +87,70 @@ public Class Simulator {
         var faultIndex = 0;
         var frame = 0;
         var tick = 0;
+
         // Merge by project tick. At ties apply faults, releases, automation, then attacks.
-        while (edgeIndex < timeline.Count() || controlIndex < song.AutomationPoints.Count || faultIndex < rig.Faults.Count) {
+        while (edgeIndex < timeline.Count() || controlIndex < song.AutomationPoints.Count || faultIndex < faults.Count) {
             if (token.IsCancellationRequested)
                 return Result<int,string>.Cancelled();
+
             var row = new Event { Tick = 100000001 };
             if (edgeIndex < timeline.Count()) {
                 var edge = timeline.At(edgeIndex);
                 var clip = song.Clips.At(edge.Slot);
-                row = new Event { Kind = "on", Tick = clip.Tick, Clip = clip.Id,
-                    Note = clip.Note, Duration = clip.Duration, Track = clip.TrackId };
+                row = new Event {
+                    Kind = EventKind.On,
+                    Tick = clip.Tick,
+                    Clip = clip.Id,
+                    Note = clip.Note,
+                    Duration = clip.Duration,
+                    Track = clip.TrackId
+                };
+
                 if (!edge.On) {
                     row.Tick = clip.Tick + clip.Duration;
-                    row.Kind = "off";
+                    row.Kind = EventKind.Off;
                 }
             }
+
             if (controlIndex < song.AutomationPoints.Count) {
                 var point = song.AutomationPoints.At(controlIndex);
-                if (point.Tick < row.Tick || (point.Tick == row.Tick && row.Kind == "on"))
-                    row = new Event { Kind = "control", Tick = point.Tick, Track = point.TrackId,
-                        Parameter = point.Parameter, Value = point.Value, Change = controlIndex + 1 };
+                if (point.Tick < row.Tick || (point.Tick == row.Tick && row.Kind == EventKind.On)) {
+                    row = new Event {
+                        Kind = EventKind.Control,
+                        Tick = point.Tick,
+                        Track = point.TrackId,
+                        Parameter = point.Parameter,
+                        Value = point.Value,
+                        Change = controlIndex + 1
+                    };
+                }
             }
-            if (faultIndex < rig.Faults.Count) {
-                var fault = rig.Faults.At(faultIndex);
+
+            if (faultIndex < faults.Count) {
+                var fault = faults.At(faultIndex);
                 if (fault.Tick <= row.Tick)
-                    row = new Event { Kind = fault.Action, Tick = fault.Tick, Route = fault.Route };
+                    row = fault;
             }
 
             if (row.Track == 0) {
                 faultIndex = faultIndex + 1;
             } else {
                 row.Route = routes.At(row.Track);
-                if (row.Kind == "control")
+                if (row.Kind == EventKind.Control)
                     controlIndex = controlIndex + 1;
                 else
                     edgeIndex = edgeIndex + 1;
             }
+
             tick = row.Tick;
             frame = Timebase.Sample(song.Tempos, tick, 48000);
             row.Scheduled = frame;
+
             if (ports.ContainsKey(row.Route)) {
                 var port = ports.At(row.Route);
                 port.Dispatch(row, trace);
             } else {
-                row.Reason = "unmapped";
+                row.Reason = EventReason.Unmapped;
                 row.Observed = -1;
                 trace.Append(row);
             }
@@ -113,13 +158,16 @@ public Class Simulator {
 
         foreach (var device in rig.Devices) {
             var port = ports.At(device.Route);
-            port.Silence(frame, tick, "panic", trace);
+            port.Silence(frame, tick, EventReason.Panic, trace);
         }
+
         var ledger = trace.Snapshot(project.Id, project.Cursor);
         var bytes = try LedgerJsonCodec.EncodeOwned(ledger, 262144, false, token);
         try File.WriteBytesAtomic("ledger.json", bytes, 262144, token);
+
         if (ledger.Overflow)
             return Result<int,string>.Failure("Trace overflow");
+
         return Result<int,string>.Success(ledger.Events.Count);
     }
 }

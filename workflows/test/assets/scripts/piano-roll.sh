@@ -53,7 +53,7 @@ jq -e '.revisions[.cursor].clips[3].tick == 800' project.json >/dev/null
 
 cp project.json base.json
 cp preview.json expected-preview.json
-for invalid in '.clip_ids = []' '.clip_ids = [1,1]' '.clip_ids = [1,99]' \
+for invalid in '.action = "transpose"' '.clip_ids = []' '.clip_ids = [1,1]' '.clip_ids = [1,99]' \
     '.grid_ticks = 0' '.columns = 100000001' '.rows = 62 | .clip_ids = [1,6]' \
     '.columns = -3' '.action = "resize" | .columns = -3 | .rows = 0'; do
     jq "$invalid" "$gesture" >gesture.json

@@ -4,7 +4,22 @@ import PipeLang.Json;
 import Song;
 import Validation;
 
+public Enum ClipAction {
+    Move,
+    Length,
+    Pitch,
+    Duplicate,
+    Split
+}
+
 public Record ClipChange {
+    public ClipAction Action;
+    public int ClipId;
+    public int Value;
+    public int NewId;
+}
+
+public Record ClipChangeInput {
     public string Action;
     public int ClipId;
     public int Value;
@@ -13,28 +28,63 @@ public Record ClipChange {
 
 public json(snake_case) Record EditBatch {
     public int Version;
-    public List<ClipChange> Changes;
+    public List<ClipChangeInput> Changes;
 }
 
 // Each batch creates one undo step. Rebuild only the clip list and retain
 // source order for simultaneous attacks, including equal pitches.
 public Class ClipEditor {
+    private static Result<ClipAction,string> ParseAction(string value) {
+        if (value == "move")
+            return Result<ClipAction,string>.Success(ClipAction.Move);
+
+        if (value == "length")
+            return Result<ClipAction,string>.Success(ClipAction.Length);
+
+        if (value == "pitch")
+            return Result<ClipAction,string>.Success(ClipAction.Pitch);
+
+        if (value == "duplicate")
+            return Result<ClipAction,string>.Success(ClipAction.Duplicate);
+
+        if (value == "split")
+            return Result<ClipAction,string>.Success(ClipAction.Split);
+
+        return Result<ClipAction,string>.Failure("Unknown clip action");
+    }
+
+    private static Result<ClipChange,string> Decode(ClipChangeInput input) {
+        var action = try ParseAction(input.Action);
+        var decoded = new ClipChange {
+            Action = action,
+            ClipId = input.ClipId,
+            Value = input.Value,
+            NewId = input.NewId
+        };
+
+        return Result<ClipChange,string>.Success(decoded);
+    }
+
     public static Result<Arrangement,string> Apply(Arrangement song, EditBatch batch) {
         if (batch.Version != 1 || batch.Changes.Count < 1 || batch.Changes.Count > 64)
             return Result<Arrangement,string>.Failure("Invalid edit batch");
 
-        foreach (var change in batch.Changes)
+        foreach (var input in batch.Changes) {
+            var change = try Decode(input);
             song = try Change(song, change);
+        }
+
         return Result<Arrangement,string>.Success(song);
     }
 
     private static Result<Arrangement,string> Change(Arrangement song, ClipChange change) {
-        var creates = change.Action == "split" || change.Action == "duplicate";
+        var creates = change.Action == ClipAction.Split || change.Action == ClipAction.Duplicate;
         if ((creates && change.NewId <= 0) || (!creates && change.NewId != 0))
             return Result<Arrangement,string>.Failure("Invalid new clip identity");
 
         var clips = List<Clip>.Empty();
         var found = false;
+
         foreach (var original in song.Clips) {
             if (original.Id != change.ClipId) {
                 clips.Add(original);
@@ -53,20 +103,22 @@ public Class ClipEditor {
                 Note = original.Note,
                 Asset = 0
             };
-            if (change.Action == "move") {
+
+            if (change.Action == ClipAction.Move) {
                 note.Tick = change.Value;
-            } else if (change.Action == "length") {
+            } else if (change.Action == ClipAction.Length) {
                 note.Duration = change.Value;
-            } else if (change.Action == "pitch") {
+            } else if (change.Action == ClipAction.Pitch) {
                 note.Note = change.Value;
-            } else if (change.Action == "duplicate") {
+            } else if (change.Action == ClipAction.Duplicate) {
                 clips.Add(original);
                 note.Id = change.NewId;
                 note.Tick = change.Value;
-            } else if (change.Action == "split") {
+            } else if (change.Action == ClipAction.Split) {
                 var end = original.Tick + original.Duration;
                 if (change.Value <= original.Tick || change.Value >= end)
                     return Result<Arrangement,string>.Failure("Split must be inside the clip");
+
                 note.Duration = change.Value - original.Tick;
                 clips.Add(note);
                 note = new Clip {
@@ -80,11 +132,13 @@ public Class ClipEditor {
             } else {
                 return Result<Arrangement,string>.Failure("Unknown clip action");
             }
+
             clips.Add(note);
         }
 
         if (!found)
             return Result<Arrangement,string>.Failure("Unknown clip identity");
+
         var result = new Arrangement {
             Tracks = song.Tracks,
             Clips = clips,
@@ -92,8 +146,10 @@ public Class ClipEditor {
             Meters = song.Meters,
             AutomationPoints = song.AutomationPoints
         };
+
         if (!Validation.Valid(result))
             return Result<Arrangement,string>.Failure("Invalid clip edit");
+
         return Result<Arrangement,string>.Success(result);
     }
 }

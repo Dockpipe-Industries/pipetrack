@@ -19,6 +19,7 @@ public Class Timeline {
             return left.Frame < right.Frame;
         if (left.On != right.On)
             return !left.On;
+
         return left.ClipId < right.ClipId;
     }
 
@@ -36,6 +37,7 @@ public Class Timeline {
                 child = child + 1;
             if (!Before(edges.At(index), edges.At(child)))
                 return;
+
             Swap(index, child);
             index = child;
         }
@@ -45,6 +47,7 @@ public Class Timeline {
     private void Sort() {
         for (int root = count / 2 - 1; root >= 0; root = root - 1)
             Sift(root, count);
+
         for (int last = count - 1; last > 0; last = last - 1) {
             Swap(0, last);
             Sift(0, last);
@@ -55,16 +58,20 @@ public Class Timeline {
         count = 0;
         if (song.Clips.Count > 256 || rate < 8000 || rate > 192000)
             return false;
+
         var size = song.Clips.Count;
         for (int slot = 0; slot < size; slot = slot + 1) {
             var clip = song.Clips.At(slot);
             var start = Timebase.Sample(song.Tempos, clip.Tick, rate);
             var finish = Timebase.Sample(song.Tempos, clip.Tick + clip.Duration, rate);
+
             if (start < 0 || finish <= start)
                 return false;
+
             edges.Set(slot, new Edge { Frame = start, ClipId = clip.Id, Slot = slot, On = true });
             edges.Set(slot + size, new Edge { Frame = finish, ClipId = clip.Id, Slot = slot, On = false });
         }
+
         count = size * 2;
         for (int index = 1; index < count; index = index + 1) {
             if (Before(edges.At(index), edges.At(index - 1))) {
